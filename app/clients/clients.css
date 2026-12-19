@@ -1,0 +1,28 @@
+/* The Clients page: a card per client. */
+.clientcards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.clientcard {
+  display: grid; gap: 14px; height: 100%; padding: 20px; border-radius: 22px; text-decoration: none; color: var(--ink);
+  background: rgba(255, 255, 255, 0.82); border: 1px solid var(--edge); box-shadow: var(--shadow-card);
+}
+.clientcard:hover { background: #fff; }
+.clientcard.party { background: linear-gradient(160deg, #fff, #fff4e8); }
+.cc-head { display: flex; align-items: center; gap: 12px; }
+.cc-head .logo { width: 44px; height: 44px; border-radius: 13px; font-size: 15px; border: 0; flex: none; }
+.cc-head b { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-head .badge { font-style: normal; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--negative); color: #fff; font-size: 12px; line-height: 22px; text-align: center; }
+.cc-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cc-nums span { display: grid; padding: 10px 12px; border-radius: 14px; background: rgba(31, 52, 84, 0.04); font-size: 12px; color: var(--ink-muted); }
+.cc-nums strong { font: 300 26px/30px var(--font); color: var(--ink); }
+.cc-nums .bad strong { color: var(--negative); }
+.cc-people { display: flex; align-items: center; gap: 4px; min-height: 30px; }
+html[data-theme='glass'] .cc-people .avatar { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font: 700 11px/1 var(--font); font-style: normal; border: 0; }
+.cc-people small, .cc-chat small { font-size: 12px; color: var(--ink-muted); }
+.cc-chat { display: grid; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; overflow: hidden; }
+.cc-chat { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.cc-chat small { display: block; }
+.clientcards > li { display: grid; gap: 8px; align-content: start; }
+.clientacts { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.clientacts > details[open] { flex-basis: 100%; }
+.clientacts details[open] > form { margin-top: 8px; }
+.clientdelete .moveto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.clientdelete .moveto select { width: auto; min-width: 160px; }

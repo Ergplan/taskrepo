@@ -1,0 +1,428 @@
+/* Glass: the jouleWise Tasks look. A pale sky behind frosted white panels, clients as glass folders, tasks as
+   glass notes on glass lanes. One family (Urbanist): light weights for big numbers and headings, medium for labels.
+   Speed: only the left menu is blurred (one sticky panel); every other panel is see-through white with no blur,
+   so scrolling long boards stays smooth. */
+html[data-theme='glass'] {
+  color-scheme: light;
+  --canvas: #eef3f9;
+  --surface: rgba(255, 255, 255, 0.55);
+  --panel: rgba(255, 255, 255, 0.72);
+  --surface-2: #ffffff;
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-strong: rgba(255, 255, 255, 0.92);
+  --line: rgba(31, 52, 84, 0.09);
+  --line-strong: rgba(31, 52, 84, 0.18);
+  --inkline: rgba(31, 52, 84, 0.12);
+  --ink: #17263b;
+  --ink-muted: #5b6a80;
+  --accent: #2563d9;
+  --accent-soft: #e3ecfc;
+  --on-accent: #ffffff;
+  --positive: #1b8a57;
+  --positive-soft: #e0f3e9;
+  --negative: #cf3f57;
+  --negative-soft: #fbe5e9;
+  --warning: #a86a00;
+  --warning-soft: #fbf0d9;
+  --folder-hi: #4f8ef0;
+  --folder: #2563d9;
+  --folder-deep: #1b4fb4;
+  --on-folder: #ffffff;
+  --on-folder-muted: #e6efff;
+  --shadow-glow: 0 10px 24px -12px rgba(37, 99, 217, 0.65);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 36px -26px rgba(31, 60, 110, 0.45);
+  --ring: rgba(255, 255, 255, 0.35);
+  --primary-hover: #5b97f2;
+  --nav-on: #ffffff;
+  --nav-on-ink: var(--ink);
+  --mark: var(--accent);
+  --edge: rgba(255, 255, 255, 0.9);
+  --stage:
+    radial-gradient(60% 70% at 85% 0%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(50% 60% at 10% 10%, #a9c7ee, rgba(169, 199, 238, 0) 72%),
+    linear-gradient(180deg, #bcd3f0 0%, #d6e4f6 45%, var(--canvas) 100%);
+}
+html[data-theme='glass'] body { background: var(--canvas); }
+html[data-theme='glass'] .shell::before { height: 760px; background: var(--stage); }
+html[data-theme='glass'] body:has(> .door)::before { background: var(--stage); }
+
+/* panels */
+html[data-theme='glass'] .glass,
+html[data-theme='glass'] .stat,
+html[data-theme='glass'] .lane-col,
+html[data-theme='glass'] .client-col {
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 24px; box-shadow: var(--shadow-card);
+}
+html[data-theme='glass'] details[open] > form,
+html[data-theme='glass'] details[open] > .stack {
+  background: rgba(255, 255, 255, 0.86); border: 1px solid var(--edge); border-radius: 22px; box-shadow: var(--shadow-card);
+}
+html[data-theme='glass'] input, html[data-theme='glass'] select, html[data-theme='glass'] textarea {
+  background: #ffffff; border: 1px solid var(--line-strong); border-radius: 12px;
+}
+html[data-theme='glass'] input:focus, html[data-theme='glass'] select:focus, html[data-theme='glass'] textarea:focus {
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* buttons */
+html[data-theme='glass'] .btn { background: rgba(255, 255, 255, 0.8); border: 1px solid var(--edge); color: var(--ink); box-shadow: 0 6px 14px -10px rgba(31, 60, 110, 0.5); font-weight: 600; }
+html[data-theme='glass'] .btn:hover { background: #ffffff; }
+html[data-theme='glass'] .btn.primary { background: linear-gradient(180deg, #4f8ef0, #2563d9); color: #fff; border-color: transparent; box-shadow: var(--shadow-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+html[data-theme='glass'] .btn.primary:hover { background: linear-gradient(180deg, #6aa0f3, #2f6fe0); }
+html[data-theme='glass'] .btn.accent { background: var(--accent); color: #fff; border-color: transparent; }
+html[data-theme='glass'] .btn.go { background: #e0f3e9; color: #136b43; border-color: transparent; }
+html[data-theme='glass'] .btn.danger { background: var(--negative-soft); color: var(--negative); border-color: transparent; }
+html[data-theme='glass'] .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink-muted); }
+html[data-theme='glass'] .btn.ghost:hover { background: rgba(255, 255, 255, 0.7); color: var(--ink); }
+html[data-theme='glass'] .chip { border: 0; background: rgba(31, 52, 84, 0.06); }
+html[data-theme='glass'] .chip.bad { background: var(--negative-soft); }
+html[data-theme='glass'] .chip.warn { background: var(--warning-soft); }
+html[data-theme='glass'] .chip.good, html[data-theme='glass'] .chip.go { background: var(--positive-soft); color: var(--positive); }
+html[data-theme='glass'] .chip.solid { background: var(--negative); color: #fff; }
+
+/* left menu */
+html[data-theme='glass'] .shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); }
+html[data-theme='glass'] .side {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; gap: 20px; padding: 24px 16px 20px;
+  background: rgba(255, 255, 255, 0.5); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  border-right: 1px solid var(--edge); scrollbar-width: thin;
+}
+html[data-theme='glass'] .side > * { flex-shrink: 0; }
+html[data-theme='glass'] .wordmark { padding: 0 10px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+html[data-theme='glass'] .wordmark span { color: var(--accent); font-weight: 400; }
+html[data-theme='glass'] .nav { display: grid; gap: 2px; }
+html[data-theme='glass'] .nav a { height: 40px; padding: 0 12px; border-radius: 12px; color: var(--ink-muted); font-weight: 500; }
+html[data-theme='glass'] .nav a:hover { background: rgba(255, 255, 255, 0.7); color: var(--ink); }
+html[data-theme='glass'] .nav a[aria-current='page'] { background: #ffffff; color: var(--ink); box-shadow: 0 6px 14px -10px rgba(31, 60, 110, 0.5); }
+html[data-theme='glass'] .seg.views { display: grid; gap: 2px; overflow: visible; max-width: none; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+html[data-theme='glass'] .seg.views a { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--ink-muted); text-decoration: none; background: none; }
+html[data-theme='glass'] .seg.views a:hover { background: rgba(255, 255, 255, 0.7); color: var(--ink); }
+html[data-theme='glass'] .seg.views a[aria-current='page'] { background: #ffffff; color: var(--ink); box-shadow: 0 6px 14px -10px rgba(31, 60, 110, 0.5); }
+html[data-theme='glass'] .seg.views span { min-width: 24px; padding: 2px 8px; border-radius: 999px; background: rgba(31, 52, 84, 0.06); text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+html[data-theme='glass'] .seg.views a.hot span { background: var(--negative-soft); color: var(--negative); }
+.sideclients { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sidehead { padding: 0 12px; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+html[data-theme='glass'] .side .shelf { display: grid; gap: 2px; overflow: visible; padding: 0; }
+html[data-theme='glass'] .side .tab { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid transparent; border-radius: 12px; background: none; box-shadow: none; text-decoration: none; color: var(--ink); }
+html[data-theme='glass'] .side .tab:hover { background: rgba(255, 255, 255, 0.7); }
+html[data-theme='glass'] .side .tab[aria-current] { background: #ffffff; box-shadow: 0 6px 14px -10px rgba(31, 60, 110, 0.5); }
+html[data-theme='glass'] .side .tab.party { border-style: solid; }
+html[data-theme='glass'] .side .tab .logo { width: 28px; height: 28px; border-radius: 9px; font-size: 11px; border: 0; }
+html[data-theme='glass'] .side .tab b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+html[data-theme='glass'] .side .tab small { font-size: 11px; color: var(--ink-muted); }
+html[data-theme='glass'] .side .tab span { min-width: 0; }
+html[data-theme='glass'] .me { padding: 10px 4px 0; border-top: 1px solid var(--line); }
+html[data-theme='glass'] .me > a, html[data-theme='glass'] .me .btn { background: none; border: 0; box-shadow: none; }
+html[data-theme='glass'] .avatar { background: #ffffff; border: 1px solid var(--edge); color: var(--ink); }
+
+/* page head */
+html[data-theme='glass'] main { max-width: 1280px; padding: 40px 44px 96px; gap: 22px; }
+.top { display: flex; align-items: center; gap: 20px; }
+.top > .logo { width: 72px; height: 72px; border-radius: 22px; font-size: 26px; box-shadow: 0 14px 30px -18px rgba(31, 60, 110, 0.7); }
+.toptext { display: grid; gap: 6px; min-width: 0; }
+html[data-theme='glass'] .top h1 { font-size: 46px; line-height: 52px; font-weight: 300; letter-spacing: -0.02em; color: var(--ink); }
+.top .sub { color: var(--ink-muted); font-size: 15px; }
+html[data-theme='glass'] .banner { background: rgba(255, 255, 255, 0.7); border: 1px solid var(--edge); border-radius: 999px; box-shadow: none; width: fit-content; padding: 6px 14px; font-size: 14px; }
+html[data-theme='glass'] .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+html[data-theme='glass'] .stat { padding: 20px 22px; border-radius: 22px; }
+html[data-theme='glass'] a.stat:hover { background: rgba(255, 255, 255, 0.92); }
+html[data-theme='glass'] .stat strong { font-size: 40px; line-height: 44px; font-weight: 300; letter-spacing: -0.02em; }
+html[data-theme='glass'] .stat strong.bad { color: var(--negative); }
+
+/* clients as glass folders */
+.clients { display: grid; gap: 14px; }
+.clients h2, .viewname { font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: -0.01em; }
+.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px 16px; padding-top: 12px; }
+.cfolder {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-items: center;
+  padding: 18px 16px 16px; border-radius: 6px 20px 20px 20px; text-decoration: none; color: var(--ink);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.92), rgba(236, 243, 252, 0.74));
+  border: 1px solid var(--edge); box-shadow: var(--shadow-card); transition: transform 0.15s, box-shadow 0.15s;
+}
+.cfolder::before {
+  content: ''; position: absolute; left: -1px; top: -12px; width: 46%; height: 14px; border-radius: 10px 14px 0 0;
+  background: rgba(255, 255, 255, 0.9); border: 1px solid var(--edge); border-bottom: 0;
+}
+.cfolder:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 24px 40px -24px rgba(31, 60, 110, 0.55); }
+.cfolder .logo { grid-row: span 2; width: 44px; height: 44px; border-radius: 13px; font-size: 15px; border: 0; }
+.cfolder b { font-size: 15px; line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfolder small { font-size: 13px; color: var(--ink-muted); }
+.cfolder.haslate small { color: var(--negative); }
+.cfolder.party::before { background: #fff3e2; }
+@media (prefers-reduced-motion: reduce) { .cfolder, .cfolder:hover { transition: none; transform: none; } }
+
+/* toolbar and filters */
+html[data-theme='glass'] .bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 20px; padding-top: 6px; }
+html[data-theme='glass'] .seg.layout { border: 1px solid var(--edge); background: rgba(255, 255, 255, 0.6); border-radius: 999px; }
+html[data-theme='glass'] .seg.layout a[aria-current='page'] { background: #ffffff; color: var(--ink); box-shadow: 0 4px 10px -8px rgba(31, 60, 110, 0.6); }
+html[data-theme='glass'] .picked-filter { background: rgba(255, 255, 255, 0.8); border: 1px solid var(--edge); border-radius: 14px; }
+
+/* lanes inside a client, and client columns on the all-tasks board: glass walls */
+.lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+html[data-theme='glass'] .lane-col { display: grid; gap: 14px; padding: 16px; background: rgba(255, 255, 255, 0.42); }
+html[data-theme='glass'] .lane-col h2 { display: flex; align-items: center; gap: 10px; font: 500 16px/22px var(--font); }
+html[data-theme='glass'] .lane-col h2 span { min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: #ffffff; border: 0; font-size: 12px; display: inline-grid; place-items: center; }
+html[data-theme='glass'] .lane-col ul, html[data-theme='glass'] .client-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+html[data-theme='glass'] .client-col { padding: 16px; gap: 14px; background: rgba(255, 255, 255, 0.42); }
+html[data-theme='glass'] .client-col header { border-bottom: 1px solid var(--line); }
+html[data-theme='glass'] .client-col .client-name { font: 600 18px/1.2 var(--font); color: var(--ink); }
+html[data-theme='glass'] .client-col header .logo { width: 44px; height: 44px; border-radius: 13px; border: 0; }
+
+/* glass notes */
+html[data-theme='glass'] .note {
+  --tint: #9db4d3;
+  position: relative; display: grid; gap: 8px; padding: 16px 16px 14px; transform: none;
+  border-radius: 16px; border: 1px solid var(--edge);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(247, 250, 255, 0.82));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 12px 24px -18px rgba(31, 60, 110, 0.55);
+}
+html[data-theme='glass'] .note::before {
+  content: ''; position: absolute; top: 0; left: 16px; right: 16px; width: auto; height: 3px; margin: 0; transform: none;
+  border-radius: 0 0 3px 3px; border: 0; box-shadow: none; background: var(--tint);
+}
+html[data-theme='glass'] .note::after { display: none; }
+html[data-theme='glass'] .note:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 30px -18px rgba(31, 60, 110, 0.6); }
+html[data-theme='glass'] .note.pink { --tint: #e0566b; }
+html[data-theme='glass'] .note.green { --tint: #3fb27f; }
+html[data-theme='glass'] .note.blue { --tint: #2563d9; }
+html[data-theme='glass'] .note.party { --tint: #f2994a; background: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(255, 244, 232, 0.86)); }
+html[data-theme='glass'] .scrawl { font: 600 16px/22px var(--font); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+html[data-theme='glass'] .scrawl:hover { color: var(--accent); }
+html[data-theme='glass'] .notemeta { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-theme='glass'] .note .chip { background: rgba(31, 52, 84, 0.06); font-size: 12px; }
+html[data-theme='glass'] .note .chip.bad { background: var(--negative-soft); color: var(--negative); }
+html[data-theme='glass'] .note .chip.warn { background: var(--warning-soft); color: var(--warning); }
+html[data-theme='glass'] .note .chip.doing { background: var(--accent-soft); color: var(--accent); }
+html[data-theme='glass'] .who { display: flex; align-items: center; gap: 8px; font: 500 14px/20px var(--font); color: var(--ink); }
+html[data-theme='glass'] .who .avatar { width: 26px; height: 26px; font-size: 10px; background: var(--accent-soft); color: var(--accent); border: 0; }
+html[data-theme='glass'] .note .by { margin-top: -4px; font-size: 12px; color: var(--ink-muted); }
+html[data-theme='glass'] .note form { display: block; }
+html[data-theme='glass'] .note .btn.sm { height: 30px; font-size: 12px; }
+html[data-theme='glass'] .done-fold .note { opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) { html[data-theme='glass'] .note:hover { transform: none; } }
+
+/* dragging (admins): the note lifts, and the client it can go to lights up */
+html[data-theme='glass'] .note.dragging { opacity: 0.4; }
+html[data-theme='glass'] .drop-here { outline: 2px dashed var(--accent); outline-offset: 3px; background: var(--accent-soft) !important; }
+
+/* list rows */
+html[data-theme='glass'] .glass.list { padding: 4px 0; }
+html[data-theme='glass'] .task + .task { border-top: 1px solid var(--line); }
+html[data-theme='glass'] .task h2 { font-size: 18px; font-weight: 600; }
+html[data-theme='glass'] .group-head h2 { font: 600 13px/18px var(--font); color: var(--ink-muted); letter-spacing: 0.01em; }
+html[data-theme='glass'] blockquote { border-left: 3px solid var(--accent-soft); }
+html[data-theme='glass'] .comments li { background: #f5f8fd; border: 0; }
+html[data-theme='glass'] .tickbox { border: 1px solid var(--line-strong); border-radius: 7px; }
+html[data-theme='glass'] .tickbox[aria-pressed='true'] { background: var(--positive-soft); color: var(--positive); }
+html[data-theme='glass'] .shoutline { background: var(--warning-soft); border: 0; }
+
+/* the finish-line track: a thin road, the bike stays */
+html[data-theme='glass'] .road { height: 8px; border: 0; background: rgba(31, 52, 84, 0.08); }
+html[data-theme='glass'] .road::after { display: none; }
+html[data-theme='glass'] .track .flag { background: var(--ink-muted); }
+
+/* team stats under the tasks */
+html[data-theme='glass'] .finishes h2, html[data-theme='glass'] .shout h2 { font: 500 20px/26px var(--font); }
+html[data-theme='glass'] .finishes .num strong { font: 300 52px/56px var(--font); color: var(--positive); }
+html[data-theme='glass'] .fact { background: rgba(255, 255, 255, 0.8); border: 1px solid var(--edge); box-shadow: none; }
+html[data-theme='glass'] .fact:hover { background: #ffffff; }
+html[data-theme='glass'] .fact b { font-weight: 300; }
+html[data-theme='glass'] .cell { border-color: rgba(31, 52, 84, 0.08); }
+
+/* toasts and notices */
+html[data-theme='glass'] .notice { border-radius: 14px; }
+html[data-theme='glass'] .movetoast { background: rgba(23, 38, 59, 0.92); border-radius: 999px; }
+
+/* sign-in pages */
+html[data-theme='glass'] .door .glass { background: rgba(255, 255, 255, 0.78); }
+
+/* tablets and phones: the left menu becomes a bar at the top with rows that scroll sideways */
+@media (max-width: 900px) {
+  html[data-theme='glass'] .shell { display: block; }
+  html[data-theme='glass'] .side {
+    position: static; height: auto; overflow: visible; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 14px 16px;
+    border-right: 0; border-bottom: 1px solid var(--edge);
+  }
+  html[data-theme='glass'] .side > * { order: 0; }
+  html[data-theme='glass'] .side .wordmark { padding: 0; align-self: center; grid-column: 1; grid-row: 1; }
+  html[data-theme='glass'] .me { grid-column: 2; grid-row: 1; margin: 0; padding: 0; border: 0; display: flex; align-items: center; gap: 6px; }
+  html[data-theme='glass'] .me a span:last-child { display: none; }
+  html[data-theme='glass'] .nav, html[data-theme='glass'] .seg.views, html[data-theme='glass'] .side .shelf {
+    grid-column: 1 / -1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+  html[data-theme='glass'] .nav a, html[data-theme='glass'] .seg.views a, html[data-theme='glass'] .side .tab { flex: none; gap: 8px; }
+  html[data-theme='glass'] .seg.views { border: 0; }
+  html[data-theme='glass'] .sideclients { grid-column: 1 / -1; border: 0; padding: 0; }
+  html[data-theme='glass'] .sidehead { display: none; }
+  html[data-theme='glass'] .side .tab small { display: none; }
+  html[data-theme='glass'] .stat b { font-size: 12px; line-height: 16px; }
+  html[data-theme='glass'] main { padding: 22px 16px 80px; }
+  html[data-theme='glass'] .top h1 { font-size: 30px; line-height: 36px; }
+  .top > .logo { width: 52px; height: 52px; border-radius: 16px; }
+  html[data-theme='glass'] .tiles { gap: 10px; }
+  html[data-theme='glass'] .stat strong { font-size: 28px; line-height: 32px; }
+  .lanes { grid-template-columns: 1fr; }
+  .folders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
+}
+@media (pointer: coarse) {
+  html[data-theme='glass'] .seg.views a, html[data-theme='glass'] .side .tab, html[data-theme='glass'] .nav a { min-height: 44px; }
+}
+/* the team line under the headline: one message at a time glides across in a glass pill (the walking crew stays home) */
+html[data-theme='glass'] .parade { display: block; overflow: hidden; height: 36px; max-width: 640px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+html[data-theme='glass'] .parade .worker { display: none; }
+html[data-theme='glass'] .parade .march { animation-duration: 30s; }
+html[data-theme='glass'] .parade .banner { margin: 2px 0; }
+@media (prefers-reduced-motion: reduce) { html[data-theme='glass'] .parade .march { animation: none; padding-left: 0; } }
+@media (pointer: coarse), (max-width: 900px) {
+  html[data-theme='glass'] .me > a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
+}
+.lanes > .wallhint { grid-column: 1 / -1; }
+/* Scrolling speed. The left menu keeps its glass look without a live blur (a blur is recomputed on every scroll frame),
+   cards keep their painting to themselves, and tasks far off screen are not drawn until you scroll near them. */
+html[data-theme='glass'] .side { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(226, 236, 250, 0.97), rgba(238, 243, 250, 0.97)); }
+html[data-theme='glass'] .note, html[data-theme='glass'] .cfolder, html[data-theme='glass'] .stat, html[data-theme='glass'] .fact { contain: layout paint; }
+html[data-theme='glass'] .note { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 14px -10px rgba(31, 60, 110, 0.5); }
+html[data-theme='glass'] .glass.list > li.task { content-visibility: auto; contain-intrinsic-block-size: auto 280px; }
+html[data-theme='glass'] .lane-col ul > .note, html[data-theme='glass'] .client-col ul > .note { content-visibility: auto; contain-intrinsic-block-size: auto 150px; }
+html[data-theme='glass'] .client-col, html[data-theme='glass'] .lane-col { content-visibility: auto; contain-intrinsic-block-size: auto 600px; }
+html[data-theme='glass'] .duo.stats { content-visibility: auto; contain-intrinsic-block-size: auto 520px; }
+/* Team chat: conversations on the left, the open one on the right, newest at the bottom, message box pinned below. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chatapp { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; height: calc(100vh - 88px); min-height: 480px; }
+.chatapp .rooms, .chatapp .room { background: rgba(255, 255, 255, 0.82); border: 1px solid var(--edge); border-radius: 22px; box-shadow: var(--shadow-card); min-height: 0; }
+.chatapp .rooms { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; overflow-y: auto; scrollbar-width: thin; }
+.chatapp .rooms input[type='search'] { margin: 0 4px 8px; height: 38px; }
+.roomhead { margin: 10px 10px 4px; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.chatapp .rooms ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.chatapp .rooms button {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 4px 10px; border: 0; border-radius: 10px;
+  background: none; color: var(--ink-muted); font: 500 14px/20px var(--font); text-align: left; cursor: pointer;
+}
+.chatapp .rooms button:hover { background: rgba(31, 52, 84, 0.05); color: var(--ink); }
+.chatapp .rooms button[aria-current] { background: var(--accent); color: #fff; }
+.chatapp .rooms button.unread { color: var(--ink); font-weight: 700; }
+.chatapp .rooms button[aria-current].unread { color: #fff; }
+.room-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hash { width: 22px; text-align: center; font-size: 16px; opacity: 0.7; }
+.chatapp .avatar { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); border: 0; font-size: 12px; font-weight: 700; }
+.chatapp .avatar.sm { width: 22px; height: 22px; border-radius: 7px; font-size: 9px; }
+.chatapp .rooms button[aria-current] .avatar.sm { background: rgba(255, 255, 255, 0.25); color: #fff; }
+.chatapp .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--negative); color: #fff; font-size: 11px; line-height: 20px; text-align: center; }
+
+.chatapp .room { display: flex; flex-direction: column; overflow: hidden; }
+.room-top { padding: 16px 22px 12px; border-bottom: 1px solid var(--line); }
+.room-top h2 { font: 600 20px/26px var(--font); }
+.room-top .meta { font-size: 13px; }
+.room-top .back { display: none; }
+.chatapp .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 0 12px; overscroll-behavior: contain; scrollbar-width: thin; }
+.chatapp .earlier { display: block; margin: 6px auto; }
+.empty-room { padding: 32px 22px; }
+.lines { list-style: none; margin: 0; padding: 0; }
+.lines .day { position: relative; margin: 14px 0 6px; text-align: center; }
+.lines .day::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); }
+.lines .day span { position: relative; padding: 3px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.lines .line { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; padding: 6px 22px 4px; }
+.lines .line.joined { padding-top: 1px; }
+.lines .line.joined > div { grid-column: 2; }
+.lines .line:hover { background: rgba(31, 52, 84, 0.035); }
+.who-line { margin: 0 0 1px; font-size: 14px; }
+.who-line b { font-weight: 700; color: var(--ink); }
+.who-line time, .side-time { font-size: 11px; color: var(--ink-muted); }
+.side-time { position: absolute; left: 14px; top: 4px; width: 44px; text-align: right; opacity: 0; }
+.lines .line.joined:hover .side-time { opacity: 1; }
+.lines .body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 22px; color: var(--ink); }
+.lines .body a { color: var(--accent); }
+.lines .comment .body { padding-left: 10px; border-left: 3px solid var(--accent-soft); }
+.task-chip { display: inline-block; margin: 2px 0 4px; text-decoration: none; background: var(--accent-soft) !important; color: var(--accent); font-size: 12px; }
+.files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.files .shot img { display: block; max-width: 320px; max-height: 240px; border-radius: 12px; border: 1px solid var(--line); object-fit: cover; }
+.files .file { display: grid; min-width: 200px; max-width: 320px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; text-decoration: none; color: var(--ink); }
+.files .file b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.files .file small { color: var(--ink-muted); }
+
+.composer { padding: 10px 16px 12px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.composer-off { padding: 14px 22px; border-top: 1px solid var(--line); }
+.compose-row { display: flex; align-items: flex-end; gap: 8px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 16px; background: #fff; }
+.compose-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+html[data-theme='glass'] .compose-row textarea { flex: 1; min-height: 40px; max-height: 180px; padding: 9px 6px; border: 0; box-shadow: none; resize: none; field-sizing: content; font-size: 15px; }
+html[data-theme='glass'] .compose-row textarea:focus { box-shadow: none; }
+.attach { position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.attach input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.composer .hint { margin: 0; font-size: 11px; color: var(--ink-muted); }
+.picked { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.picked li { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; background: var(--accent-soft); font-size: 13px; }
+.picked .x { width: 24px; height: 24px; border: 0; border-radius: 999px; background: #fff; cursor: pointer; }
+
+@media (max-width: 900px) {
+  .chatapp { grid-template-columns: 1fr; height: calc(100dvh - 190px); }
+  .chatapp[data-open='room'] .rooms, .chatapp[data-open='list'] .room { display: none; }
+  .room-top .back { display: inline-flex; margin: -4px 0 4px -8px; }
+  .files .shot img { max-width: 100%; }
+  .composer .hint { display: none; }
+}
+/* Team map (admins): a row per person, a bar per day for two weeks, a callout card on hover or keyboard focus. */
+.teamheat { display: grid; gap: 14px; padding: 26px 28px; }
+.teamheat h2 { font: 500 20px/26px var(--font); }
+.tgrid { display: grid; gap: 3px; }
+.trow { display: grid; grid-template-columns: 180px 64px repeat(14, minmax(0, 1fr)); gap: 4px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
+.trow.tmonths { border: 0; padding: 0; }
+.tmonths i { font: 500 12px/16px var(--font); font-style: normal; color: var(--ink-muted); text-align: center; white-space: nowrap; }
+.tmonths i b { font-weight: 700; }
+.tmonths i.wk { opacity: 0.6; }
+.tmonths i.now { color: var(--accent); }
+.tmonths i.lateh { color: var(--negative); font-weight: 600; }
+.tc.late { margin-right: 6px; }
+.tc.late.none { background: rgba(31, 52, 84, 0.04); }
+.tname { display: grid; min-width: 0; padding: 4px 10px 4px 0; text-decoration: none; color: var(--ink); }
+.tname b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tname small { font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tname small em { font-style: normal; color: var(--negative); }
+a.tname:hover b { color: var(--accent); }
+.tc { position: relative; display: grid; place-items: center; height: 36px; border-radius: 8px; background: #e9eef5; outline-offset: 1px; text-decoration: none; }
+.tc > em { font: 600 13px/1 var(--font); font-style: normal; color: #17263b; }
+.tc.l3 > em, .tc.o2 > em, .tc.o3 > em, .tc.l2 > em { color: #fff; }
+.tc.future { background: transparent; box-shadow: inset 0 0 0 1px rgba(31, 52, 84, 0.08); }
+.tc.l1, .cell.tl1 { background: #bcd4f7; } .tc.l2, .cell.tl2 { background: #6f9fea; } .tc.l3, .cell.tl3 { background: #2457b8; }
+.tc.o1, .cell.to1 { background: #f6c3cc; } .tc.o2, .cell.to2 { background: #ec7a8e; } .tc.o3, .cell.to3 { background: #c4304b; }
+.tc.today { box-shadow: 0 0 0 2px var(--accent); }
+.tc:hover, .tc:focus-visible { outline: 2px solid var(--ink); z-index: 5; }
+.callout {
+  display: none; position: absolute; z-index: 20; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: 290px; padding: 12px 14px; border-radius: 14px; background: rgba(23, 38, 59, 0.96); color: #fff;
+  box-shadow: 0 18px 40px -16px rgba(15, 30, 55, 0.7); pointer-events: none; text-align: left;
+}
+.tc.end .callout { left: auto; right: -6px; transform: none; }
+.tc.start .callout { left: -6px; transform: none; }
+.tc:hover .callout, .tc:focus-visible .callout { display: grid; gap: 8px; }
+.callout > b { font: 600 13px/18px var(--font); }
+.callout ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.callout li { display: grid; padding-left: 12px; border-left: 3px solid #6f9fea; }
+.callout li.late { border-left-color: #ec7a8e; }
+.callout li span { font: 500 13px/17px var(--font); overflow-wrap: anywhere; }
+.callout li small { font-size: 11px; color: rgba(255, 255, 255, 0.68); }
+.callout li.more { border: 0; padding: 0; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+.teamheat .legend .cell { width: 12px; height: 12px; }
+@media (max-width: 900px) {
+  .teamheat { padding: 20px 14px; }
+  .trow { grid-template-columns: 84px 30px repeat(14, minmax(0, 1fr)); gap: 2px; }
+  .tmonths i.lateh { font-size: 0; }
+  .tmonths i.lateh::after { content: '!'; font-size: 11px; }
+  .tmonths i { font-size: 9px; }
+  .tmonths i b { display: block; }
+  .tc { border-radius: 4px; }
+  .tc > em { font-size: 10px; }
+  .callout { width: 230px; }
+  .tc:not(.end) .callout { left: -6px; transform: none; }
+}
+@media (pointer: coarse) { .tc { height: 40px; } }
+/* A client's chat inside its folder, beside the on-time card; and the on-time card alone takes the full width. */
+.stats.solo { margin-top: 28px; }
+.folderchat { padding: 0; overflow: hidden; display: flex; }
+.folderchat .chatapp.single { display: flex; flex: 1; height: auto; min-height: 0; max-height: 620px; }
+.folderchat .chatapp.single .room { flex: 1; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.folderchat .room-top h2 { font: 500 20px/26px var(--font); }
+html[data-theme='glass'] .duo.stats:has(.folderchat) { content-visibility: visible; align-items: stretch; }
+@media (max-width: 900px) {
+  .folderchat .chatapp.single { height: 520px; max-height: none; }
+}

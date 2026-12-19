@@ -1,0 +1,31 @@
+/* Haldiram's own sign-in window */
+.hx.hxdoor { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px 16px; box-sizing: border-box; }
+.hxgate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: min(880px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; box-shadow: 0 24px 60px #0f2a2e24; }
+.hxgate-brand { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding: 30px 28px; background: var(--ink); color: #e6efec; }
+.hxgate-brand .hxbrand { margin: 0; border: 0; padding: 0; }
+.hxgate-brand .hxbrand b { font-size: 24px; }
+.hxgate-brand .hxbrand small { font-size: 13px; }
+.gate-road { width: 100%; height: auto; }
+.gate-road .road { fill: none; stroke: #2c4a4e; stroke-width: 16; stroke-linecap: round; }
+.gate-road .lane { fill: none; stroke: #e6efec; stroke-width: 1.4; stroke-dasharray: 7 8; opacity: .6; }
+.gate-road .stop { fill: #0f2a2e; stroke: #9fb1ac; stroke-width: 2.5; }
+.gate-road .stop.on { fill: var(--jw); stroke: #e6efec; }
+.gate-road .wheel { stroke: #e6efec; }
+.gate-road .frame { stroke: #7fd8cd; }
+.gate-road .head { fill: var(--hr); }
+.gate-road .pole { stroke: #e6efec; stroke-width: 2; }
+.gate-road .cloth { stroke: #e6efec; stroke-width: 1.2; }
+.gate-road .sq { fill: var(--ink); }
+.gate-note { margin: 0; font-size: 14px; line-height: 1.45; color: #a9bcb7; max-width: 30ch; }
+.hxgate-form { padding: 34px 32px 30px; display: grid; align-content: center; gap: 10px; }
+.hxgate-form h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
+.hxgate-form .hint { margin: 0; font-size: 14px; color: var(--muted); }
+.hxgate-form form { display: grid; gap: 12px; margin: 8px 0 4px; }
+.hxgate-form input { box-sizing: border-box; width: 100%; min-height: 44px; }
+html[data-theme] .hxgate-form .btn.primary { background: var(--jw); border-color: var(--jw); color: #fff; justify-content: center; min-height: 44px; }
+@media (max-width: 720px) {
+  .hxgate { grid-template-columns: minmax(0, 1fr); }
+  .hxgate-brand { padding: 22px 20px; }
+  .gate-road { max-width: 320px; }
+  .hxgate-form { padding: 24px 20px; }
+}

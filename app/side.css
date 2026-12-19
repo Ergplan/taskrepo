@@ -1,0 +1,63 @@
+/* Left menu: Team opens into the people (a person's open tasks show on the right), and the client pages,
+   locked for team members an admin has not let in. Also the Client page access page and the "not let in" page. */
+.nav .navteam {
+  display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: 12px;
+  background: transparent; color: var(--ink-muted); font: 500 14px/1 var(--font); text-align: left; cursor: pointer;
+}
+.nav .navteam:hover { background: rgba(255, 255, 255, 0.7); color: var(--ink); }
+.nav .navteam:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nav .navteam .chev { margin-left: auto; transition: transform 0.15s ease; }
+.nav .navteam[aria-expanded='true'] { color: var(--ink); }
+.nav .navteam[aria-expanded='true'] .chev { transform: rotate(90deg); }
+.teamlist { display: grid; gap: 1px; margin: 2px 0 4px 21px; padding-left: 8px; border-left: 1px solid var(--line); max-height: 340px; overflow-y: auto; }
+html[data-theme] .nav .teamlist a { height: 34px; gap: 8px; padding: 0 8px; border-radius: 9px; font-size: 13.5px; }
+.teamlist .avatar { width: 22px; height: 22px; font-size: 9px; }
+.teamlist .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamlist .n { margin-left: auto; font-size: 12px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.teamlist a[aria-current='page'] .n { color: inherit; }
+html[data-theme] .nav .teamlist .manage { font-weight: 600; color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .nav .navteam .chev { transition: none; } }
+
+.sidepages { display: grid; gap: 4px; }
+.sidepages .hxlink { margin: 0; }
+.sidepages .hxlink.locked { background: rgba(255, 255, 255, 0.55); color: var(--ink-muted); }
+.sidepages .hxlink.locked span { background: #b9c3cf; }
+.sidepages .hxlink .lock { margin-left: auto; flex: none; }
+.sidepages .sidelink { padding: 2px 12px; font-size: 12.5px; color: var(--accent); text-decoration: none; }
+.sidepages .sidelink:hover { text-decoration: underline; }
+
+@media (max-width: 900px) {
+  /* The menu is a sideways-scrolling bar here, so the people join that row and the client pages get a row of their own. */
+  .nav .navteam { flex: none; width: auto; gap: 8px; }
+  .teamlist { display: contents; }
+  html[data-theme] .nav .teamlist a { flex: none; height: 40px; }
+  .sidepages { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .sidepages .sidelink { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (pointer: coarse) {
+  .sidepages .sidelink { display: inline-flex; align-items: center; min-height: 44px; }
+  .nav .navteam { min-height: 44px; }
+}
+
+/* Client page access */
+.accesspage { margin-top: 18px; }
+.accesspage > header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.accesspage h2 { margin: 0; font-size: 20px; }
+.accesspage .meta { margin: 2px 0 0; }
+.pagemark { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: #d9661f; color: #fff; font-weight: 700; }
+.accessrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.accessrow .head { flex: 1 1 260px; }
+.accessrow h3 { margin: 0; font-size: 16px; }
+.accessrow form, .accessrow .accessoff { margin: 0; }
+.accessrow .accessoff[open] { flex-basis: 100%; }
+.confirmbox { margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: #fbe9e7; }
+.confirmbox p { margin: 0 0 8px; }
+
+/* A team member who opens a client page they are not let into */
+.noaccess { max-width: 560px; margin: 8vh auto 0; padding: 32px; border-radius: 20px; background: rgba(255, 255, 255, 0.8); border: 1px solid var(--line); text-align: center; }
+.noaccess h1 { margin: 14px 0 8px; font-size: 24px; line-height: 1.25; }
+.noaccess p { margin: 0 0 20px; color: var(--ink-muted); line-height: 1.5; }
+.lockmark { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #fbeee2; color: #b5531a; }
+
+/* New task: naming a new client right in the form */
+.newclientname input { border-color: var(--accent); }

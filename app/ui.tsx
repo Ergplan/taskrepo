@@ -1,0 +1,93 @@
+import type { Task, User } from '../lib/data';
+import { KeepPlace } from './client';
+import { ClientPick } from './pick';
+
+export type Query = Record<string, string | undefined>;
+
+export function Notice({ sp }: { sp: Query }) {
+  // KeepPlace is rendered on every page load, so after any button the page returns to where the person was.
+  // Each page load draws the message afresh, so a repeated message ("Saved.") is announced again.
+  const stamp = Date.now();
+  const keep = <KeepPlace stamp={stamp} />;
+  if (sp.error) return <>{keep}<p key={stamp} className="notice bad" role="alert">{sp.error}</p></>;
+  if (sp.done) return <>{keep}<p key={stamp} className="notice good" role="status">{sp.done}</p></>;
+  return keep;
+}
+
+export function PasswordFields() {
+  return (
+    <>
+      <label>
+        Password, at least 6 characters
+        <input type="password" name="password" required minLength={6} autoComplete="new-password" />
+      </label>
+      <label>
+        Password again
+        <input type="password" name="confirm" required minLength={6} autoComplete="new-password" />
+      </label>
+    </>
+  );
+}
+
+export function TaskFields({ users, meId, task, project, clients }: { users: User[]; meId: string; task?: Task; project?: string; clients: string[] }) {
+  return (
+    <>
+      <label className="wide">
+        What needs doing
+        <input name="title" required minLength={3} maxLength={200} defaultValue={task?.title} />
+      </label>
+      <label className="wide">
+        Details
+        <textarea name="details" rows={3} maxLength={4000} defaultValue={task?.details} />
+      </label>
+      <label>
+        For
+        <select name="assigneeId" required defaultValue={task?.assigneeId ?? ''}>
+          <option value="" disabled>Choose a person</option>
+          {users.filter((u) => u.active || u.id === task?.assigneeId).map((u) => (
+            <option key={u.id} value={u.id}>{u.name}{u.id === meId ? ' (me)' : ''}{u.active ? '' : ' (deactivated)'}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Priority
+        <select name="priority" defaultValue={task?.priority ?? 'normal'}>
+          <option value="high">High</option>
+          <option value="normal">Normal</option>
+          <option value="low">Low</option>
+        </select>
+      </label>
+      <label>
+        Due date
+        <input type="date" name="due" defaultValue={task?.due} />
+      </label>
+      {task ? (
+        // Editing: a plain list (drawn on the server, as each task on the board carries this form). Older tasks may
+        // have no client, so that stays possible here.
+        <label>
+          Client
+          <select name="project" defaultValue={task.project}>
+            <option value="">No client</option>
+            {clients.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+      ) : (
+        <ClientPick clients={clients} value={project ?? ''} />
+      )}
+      <label>
+        Repeats
+        <select name="repeat" defaultValue={task?.repeat ?? ''}>
+          <option value="">Does not repeat</option>
+          <option value="weekly">Every week</option>
+          <option value="monthly">Every month</option>
+        </select>
+      </label>
+      {!task && (
+        <label className="wide">
+          Steps, optional: one per line
+          <textarea name="steps" rows={3} maxLength={4000} placeholder={'Collect the bills\nCheck the tariff\nSend the note'} />
+        </label>
+      )}
+    </>
+  );
+}

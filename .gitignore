@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.data/
+.vercel/
+.env*
+*.tsbuildinfo
+tests/shots/
+tests/vendor/
+__pycache__/
