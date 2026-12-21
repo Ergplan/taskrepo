@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { requireUser } from '../../lib/auth';
-import { chatOn } from '../../lib/chat';
 import { getState, shortDate } from '../../lib/data';
 import { clientNames } from '../../lib/ops';
 import { issuers, proposals, rupees, STATUSES, totals } from '../../lib/proposals';
@@ -15,7 +14,6 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const me = await requireUser();
   const state = await getState();
-  if (!chatOn) return <div className="pr"><p className="glass pr-empty">Proposals need the app's database, which is not connected here.</p></div>;
   const client = typeof sp.client === 'string' ? sp.client : '';
   const status = typeof sp.status === 'string' ? sp.status : '';
   const [all, heads] = await Promise.all([proposals(client), issuers()]);

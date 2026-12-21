@@ -1,10 +1,13 @@
 import { randomBytes } from 'node:crypto';
-import { sql } from './chat';
+import { chatOn, sql } from './chat';
 import type { User } from './data';
 import { AREAS, seedBlocks, seedIssuers } from './pr-seed';
+import { Conflict, readDoc, writeDoc } from './store';
 
 // Proposals: a library of standard scope blocks, a letterhead per company that issues proposals, and the
-// proposals themselves, each made for one client by ticking blocks. Kept in Postgres next to the chat.
+// proposals themselves, each made for one client by ticking blocks. Kept in the same file storage as the tasks
+// (two documents: the library with letterheads, blocks and reference counters, and the proposals), so they do
+// not depend on the chat database.
 
 export type Fee = {
   kind: 'fixed' | 'free' | 'variable'; // fixed: qty × rate; free: Nil; variable: a share of savings or similar, shown as text
@@ -92,54 +95,91 @@ const num = (v: unknown, max = 1e12) => {
 const lines = (v: unknown, max = 40, each = 1200) =>
   (Array.isArray(v) ? v : String(v ?? '').split('\n')).map((s) => str(s, each)).filter(Boolean).slice(0, max);
 
-const g = globalThis as unknown as { __prReady?: Promise<void> };
-export function ready() {
-  return (g.__prReady ??= setUp().catch((e) => {
-    g.__prReady = undefined;
-    throw e;
-  }));
+type Lib = { issuers: Issuer[]; blocks: Block[]; counters: Record<string, number>; touched: boolean; imported: boolean };
+type All = { list: Proposal[] };
+const LIB = 'proposals-lib';
+const ALL = 'proposals';
+const seedLib = (): Lib => ({
+  issuers: structuredClone(seedIssuers),
+  blocks: seedBlocks.map((b, i) => ({ ...structuredClone(b), id: newId(), sort: i * 10 })),
+  counters: {},
+  touched: false,
+  imported: false,
+});
+
+// Read a document, change it, and save it only if nobody saved in between; otherwise read again and retry.
+async function edit<T, R>(name: string, empty: () => T, change: (doc: T) => R): Promise<R> {
+  for (let tries = 0; ; tries++) {
+    const doc = await readDoc<T>(name, empty);
+    const data = structuredClone(doc.data);
+    const out = change(data);
+    try {
+      await writeDoc(name, data, doc.etag);
+      return out;
+    } catch (e) {
+      if (!(e instanceof Conflict) || tries >= 6) throw e;
+    }
+  }
 }
 
-async function setUp() {
+// Proposals made in the first hours were kept in the chat database. They are brought over once, when that
+// database answers; until then the app runs on the starting library. Tried at most every 30 minutes.
+const g = globalThis as unknown as { __prTried?: number };
+async function lib(): Promise<Lib> {
+  const doc = await readDoc<Lib>(LIB, seedLib);
+  if (!doc.data.imported && chatOn && Date.now() - (g.__prTried ?? 0) > 30 * 60_000) {
+    g.__prTried = Date.now();
+    await importOld().catch((e) => console.error('proposals: the old database is not answering yet', String(e).slice(0, 200)));
+    return (await readDoc<Lib>(LIB, seedLib)).data;
+  }
+  if (doc.etag) return doc.data;
+  // First use: save the starting library, then read back whichever copy was saved (another server may have won).
+  await edit<Lib, void>(LIB, seedLib, () => {});
+  return (await readDoc<Lib>(LIB, seedLib)).data;
+}
+async function importOld() {
   const db = sql();
-  await db`create table if not exists pr_issuers (id text primary key, data jsonb not null, at bigint not null)`;
-  await db`create table if not exists pr_blocks (id text primary key, data jsonb not null, at bigint not null)`;
-  await db`create table if not exists pr_proposals (id text primary key, client text not null, data jsonb not null, at bigint not null)`;
-  await db`create table if not exists pr_meta (k text primary key, v text not null)`;
-  await db.begin(async (tx) => {
-    await tx`select pg_advisory_xact_lock(4209)`;
-    if ((await tx`select 1 from pr_meta where k = 'seeded'`).length) return;
-    const now = Date.now();
-    for (const issuer of seedIssuers) await tx`insert into pr_issuers ${tx({ id: issuer.id, data: tx.json(issuer as never), at: now })} on conflict do nothing`;
-    for (const [i, b] of seedBlocks.entries()) {
-      const block: Block = { ...b, id: newId(), sort: i * 10 };
-      await tx`insert into pr_blocks ${tx({ id: block.id, data: tx.json(block as never), at: now })}`;
-    }
-    await tx`insert into pr_meta values ('seeded', '1')`;
+  const timeout = new Promise<never>((_, no) => setTimeout(() => no(new Error('timed out')), 6000));
+  const tables = await Promise.race([db`select to_regclass('pr_meta') as t`, timeout]);
+  if (!tables[0]?.t) {
+    await edit<Lib, void>(LIB, seedLib, (l) => { l.imported = true; });
+    return;
+  }
+  const [iss, blk, pro, meta] = await Promise.race([
+    Promise.all([db`select data from pr_issuers`, db`select data from pr_blocks`, db`select data from pr_proposals`, db`select k, v from pr_meta`]),
+    timeout,
+  ]);
+  const old = { issuers: iss.map((r) => r.data as Issuer), blocks: blk.map((r) => r.data as Block), proposals: pro.map((r) => r.data as Proposal) };
+  await edit<All, void>(ALL, () => ({ list: [] }), (a) => {
+    for (const p of old.proposals) if (!a.list.some((x) => x.id === p.id)) a.list.push(p);
+  });
+  await edit<Lib, void>(LIB, seedLib, (l) => {
+    // The library from the old database wins unless someone has already changed the new one.
+    if (!l.touched && old.blocks.length) l.blocks = old.blocks;
+    if (!l.touched && old.issuers.length) l.issuers = old.issuers;
+    for (const r of meta) if (r.k.startsWith('ref:')) l.counters[r.k] = Math.max(l.counters[r.k] ?? 0, Number(r.v) || 0);
+    l.imported = true;
   });
 }
 
 // ---- reading
 
+const byIssuer = (a: Issuer, b: Issuer) => Number(b.id === 'joulewise') - Number(a.id === 'joulewise');
 export async function issuers(): Promise<Issuer[]> {
-  await ready();
-  const rows = await sql()`select data from pr_issuers order by (id = 'joulewise') desc, at, id`;
-  return rows.map((r) => r.data as Issuer);
+  return [...(await lib()).issuers].sort(byIssuer);
 }
 export async function blocks(): Promise<Block[]> {
-  await ready();
-  const rows = await sql()`select data from pr_blocks`;
-  return rows.map((r) => r.data as Block).sort((a, b) => AREAS.indexOf(a.area as never) - AREAS.indexOf(b.area as never) || a.sort - b.sort);
+  return [...(await lib()).blocks].sort((a, b) => AREAS.indexOf(a.area as never) - AREAS.indexOf(b.area as never) || a.sort - b.sort);
 }
+const all = async () => {
+  await lib(); // brings over proposals from the old database first, when that is still to do
+  return (await readDoc<All>(ALL, () => ({ list: [] }))).data.list;
+};
 export async function proposals(client = ''): Promise<Proposal[]> {
-  await ready();
-  const rows = client ? await sql()`select data from pr_proposals where client = ${client} order by at desc` : await sql()`select data from pr_proposals order by at desc`;
-  return rows.map((r) => r.data as Proposal);
+  return (await all()).filter((p) => !client || p.client === client).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 export async function proposal(id: string): Promise<Proposal | null> {
-  await ready();
-  const rows = await sql()`select data from pr_proposals where id = ${id}`;
-  return (rows[0]?.data as Proposal) ?? null;
+  return (await all()).find((p) => p.id === id) ?? null;
 }
 
 // ---- money
@@ -196,26 +236,31 @@ const cleanLines = (v: unknown, max = 20): Line[] =>
 
 export async function saveBlock(me: User, raw: Record<string, unknown>) {
   if (!isAdmin(me)) throw new Refused('Only an admin can change the block library.');
-  await ready();
+  await lib();
   const id = str(raw.id, 20);
-  const old = id ? (await sql()`select data from pr_blocks where id = ${id}`)[0]?.data as Block | undefined : undefined;
-  if (id && !old) throw new Refused('That block was deleted meanwhile.');
-  const all = await blocks();
-  const block: Block = { ...cleanBlockish(raw), id: old?.id ?? newId(), sort: old?.sort ?? Math.max(0, ...all.map((b) => b.sort)) + 10 };
-  await sql()`insert into pr_blocks ${sql()({ id: block.id, data: sql().json(block as never), at: Date.now() })} on conflict (id) do update set data = excluded.data, at = excluded.at`;
-  return block;
+  const clean = cleanBlockish(raw);
+  return edit<Lib, Block>(LIB, seedLib, (l) => {
+    const old = id ? l.blocks.find((b) => b.id === id) : undefined;
+    if (id && !old) throw new Refused('That block was deleted meanwhile.');
+    const block: Block = { ...clean, id: old?.id ?? newId(), sort: old?.sort ?? Math.max(0, ...l.blocks.map((b) => b.sort)) + 10 };
+    l.blocks = old ? l.blocks.map((b) => (b.id === id ? block : b)) : [...l.blocks, block];
+    l.touched = true;
+    return block;
+  });
 }
 export async function deleteBlock(me: User, id: string) {
   if (!isAdmin(me)) throw new Refused('Only an admin can change the block library.');
-  await ready();
-  await sql()`delete from pr_blocks where id = ${id}`;
+  await lib();
+  await edit<Lib, void>(LIB, seedLib, (l) => {
+    l.blocks = l.blocks.filter((b) => b.id !== id);
+    l.touched = true;
+  });
 }
 
 // ---- letterheads (admins)
 
 export async function saveIssuer(me: User, raw: Record<string, unknown>) {
   if (!isAdmin(me)) throw new Refused('Only an admin can change letterheads.');
-  await ready();
   const id = str(raw.id, 30);
   const old = (await issuers()).find((i) => i.id === id);
   const legal = str(raw.legal, 120);
@@ -244,7 +289,10 @@ export async function saveIssuer(me: User, raw: Record<string, unknown>) {
       .filter((r) => r.category || r.orgs),
     referencesNote: str(raw.referencesNote, 600),
   };
-  await sql()`insert into pr_issuers ${sql()({ id: issuer.id, data: sql().json(issuer as never), at: Date.now() })} on conflict (id) do update set data = excluded.data`;
+  await edit<Lib, void>(LIB, seedLib, (l) => {
+    l.issuers = l.issuers.some((i) => i.id === issuer.id) ? l.issuers.map((i) => (i.id === issuer.id ? issuer : i)) : [...l.issuers, issuer];
+    l.touched = true;
+  });
   return issuer;
 }
 
@@ -258,17 +306,11 @@ const fy = (date: string) => {
 const initials = (name: string) => name.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 4).toUpperCase() || 'CL';
 
 export async function createProposal(me: User, client: string, issuerId: string, today: string, blockIds: string[] = []) {
-  await ready();
   const issuer = (await issuers()).find((i) => i.id === issuerId);
   if (!issuer) throw new Refused('Choose whose letterhead the proposal goes on.');
   if (!client) throw new Refused('Choose the client.');
-  const db = sql();
-  const n = await db.begin(async (tx) => {
-    await tx`select pg_advisory_xact_lock(4210)`;
-    const key = `ref:${issuer.refPrefix}:${fy(today)}`;
-    const row = await tx`insert into pr_meta values (${key}, '1') on conflict (k) do update set v = (pr_meta.v::int + 1)::text returning v`;
-    return Number(row[0].v);
-  });
+  const key = `ref:${issuer.refPrefix}:${fy(today)}`;
+  const n = await edit<Lib, number>(LIB, seedLib, (l) => (l.counters[key] = (l.counters[key] ?? 0) + 1));
   const chosen = (await blocks()).filter((b) => blockIds.includes(b.id));
   const p: Proposal = {
     id: newId(),
@@ -299,7 +341,7 @@ export async function createProposal(me: User, client: string, issuerId: string,
     updatedAt: Date.now(),
     taskIds: [],
   };
-  await put(p);
+  await put(p, true);
   return p;
 }
 export const itemOf = (b: Block): Item => {
@@ -307,8 +349,13 @@ export const itemOf = (b: Block): Item => {
   return { ...structuredClone(rest), blockId: id };
 };
 
-async function put(p: Proposal) {
-  await sql()`insert into pr_proposals ${sql()({ id: p.id, client: p.client, data: sql().json(p as never), at: p.updatedAt })} on conflict (id) do update set data = excluded.data, client = excluded.client, at = excluded.at`;
+// A new proposal is added; a changed one replaces the saved copy, unless it was deleted meanwhile.
+async function put(p: Proposal, isNew = false) {
+  await edit<All, void>(ALL, () => ({ list: [] }), (a) => {
+    if (isNew) a.list.push(p);
+    else if (!a.list.some((x) => x.id === p.id)) throw new Refused('That proposal was deleted.');
+    else a.list = a.list.map((x) => (x.id === p.id ? p : x));
+  });
 }
 
 export async function saveProposal(me: User, raw: Record<string, unknown>) {
@@ -353,7 +400,7 @@ export async function newVersion(me: User, id: string) {
   const all = await proposals(old.client);
   const top = Math.max(...all.filter((p) => p.ref === old.ref).map((p) => p.version));
   const p: Proposal = { ...structuredClone(old), id: newId(), version: top + 1, status: 'draft', createdById: me.id, createdAt: Date.now(), updatedById: me.id, updatedAt: Date.now(), taskIds: [] };
-  await put(p);
+  await put(p, true);
   return p;
 }
 
@@ -361,7 +408,9 @@ export async function deleteProposal(me: User, id: string) {
   const p = await proposal(id);
   if (!p) return;
   if (p.createdById !== me.id && !isAdmin(me)) throw new Refused('Only the person who made this proposal, or an admin, can delete it.');
-  await sql()`delete from pr_proposals where id = ${id}`;
+  await edit<All, void>(ALL, () => ({ list: [] }), (a) => {
+    a.list = a.list.filter((x) => x.id !== id);
+  });
 }
 
 export async function setTasks(id: string, taskIds: string[]) {
