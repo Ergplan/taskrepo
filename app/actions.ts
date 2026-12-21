@@ -230,26 +230,7 @@ export async function createTask(form: FormData) {
 export async function editTask(form: FormData) {
   const me = await requireUser();
   const back = backOf(form);
-  await run(back, async () => {
-    const mails = await change((state) => {
-      const task = findTask(state.tasks, form);
-      if (task.createdById !== me.id && me.role !== 'admin') throw new Stop('Only the person who assigned this task can change it.');
-      const before = { ...task };
-      Object.assign(task, checkFields(fieldsOf(form), state, task.assigneeId));
-      if (!task.repeat) delete task.repeat;
-      if (task.status !== 'open') return [];
-      if (task.assigneeId !== before.assigneeId) {
-        const taker = state.users.find((u) => u.id === task.assigneeId)?.name ?? 'someone else';
-        return [
-          ...tell(state.users, me, task, [task.assigneeId], `${me.name} assigned you: ${task.title}`, `${me.name} assigned you a task.`),
-          ...tell(state.users, me, task, [before.assigneeId], `No longer yours: ${task.title}`, `${me.name} moved this task to ${taker}. You do not need to work on it.`),
-        ];
-      }
-      const changed = task.title !== before.title || task.details !== before.details || task.due !== before.due || task.priority !== before.priority;
-      return changed ? tell(state.users, me, task, [task.assigneeId], `Changed: ${task.title}`, `${me.name} changed this task. Check the details and the due date.`) : [];
-    });
-    notify(mails);
-  });
+  await run(back, () => ops.editTask(me, text(form, 'id'), fieldsOf(form)));
   go(back, 'done', 'Task updated.');
 }
 

@@ -47,7 +47,10 @@ export type Task = {
   repeat?: 'weekly' | 'monthly'; // closing it creates the next one
   checklist?: Step[];
   comments?: Comment[];
+  files?: TaskFile[]; // attached by the agent (or later by hand); the bytes live with the chat files in the private Blob store
 };
+
+export type TaskFile = { id: string; name: string; type: string; size: number; byId: string; at: number };
 
 export type Step = { id: string; text: string; done: boolean };
 export type Comment = { id: string; byId: string; text: string; at: number };

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { File as Attached, Msg } from '../lib/chat';
 
+const IDLE_MS = 3 * 60 * 1000;
+
 // The team chat, Slack style: channels for clients and direct messages on the left, the conversation on the right,
 // newest at the bottom. New messages arrive by asking the server every few seconds while the page is in view.
 export type Room = { key: string; kind: 'client' | 'dm'; name: string; userId?: string; email?: string; phone?: string; active?: boolean };
@@ -95,11 +97,15 @@ export function Chat({ meId, rooms, start, first, over: firstOver, people, tasks
     if (start) read(start);
   }, [start, read]);
 
-  // Every 3 seconds while the page is visible: new messages in this conversation; every 8 seconds: unread counts.
+  // While someone is using the page: new messages in this conversation every 4 seconds, unread counts every 30.
+  // A page left open with nobody at it (no key, click, scroll or touch for 3 minutes, or the tab hidden) stops
+  // asking, so the database can sleep; the next touch catches up at once.
   useEffect(() => {
     let stop = false;
+    let lastUse = Date.now();
+    const idle = () => document.hidden || Date.now() - lastUse > IDLE_MS;
     const tick = async () => {
-      if (document.hidden || stop) return;
+      if (idle() || stop) return;
       const key = roomRef.current;
       if (!key) return;
       const last = msgsRef.current.at(-1)?.at ?? 0;
@@ -114,7 +120,7 @@ export function Chat({ meId, rooms, start, first, over: firstOver, people, tasks
       } catch {}
     };
     const counts = async () => {
-      if (document.hidden || stop || single) return;
+      if (idle() || stop || single) return;
       try {
         const res = await fetch('/api/chat/overview');
         if (res.ok) {
@@ -124,15 +130,23 @@ export function Chat({ meId, rooms, start, first, over: firstOver, people, tasks
         }
       } catch {}
     };
-    const a = setInterval(tick, 3000);
-    const b = setInterval(counts, 8000);
-    const wake = () => { if (!document.hidden) { tick(); counts(); } };
+    const a = setInterval(tick, 4000);
+    const b = setInterval(counts, 30000);
+    const wake = () => { if (!document.hidden) { lastUse = Date.now(); tick(); counts(); } };
+    const used = () => {
+      const was = idle();
+      lastUse = Date.now();
+      if (was && !document.hidden) { tick(); counts(); }
+    };
+    const uses = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll', 'focus'] as const;
     document.addEventListener('visibilitychange', wake);
+    for (const e of uses) addEventListener(e, used, { passive: true, capture: true });
     return () => {
       stop = true;
       clearInterval(a);
       clearInterval(b);
       document.removeEventListener('visibilitychange', wake);
+      for (const e of uses) removeEventListener(e, used, { capture: true });
     };
   }, [read, single]);
   const msgsRef = useRef(msgs);

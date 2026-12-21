@@ -72,7 +72,8 @@ export function TaskFields({ users, meId, task, project, clients }: { users: Use
           </select>
         </label>
       ) : (
-        <ClientPick clients={clients} value={project ?? ''} />
+        // Keyed by the client in view, so moving to another client starts the box on that client, not the last one picked.
+        <ClientPick key={project ?? ''} clients={clients} value={project ?? ''} />
       )}
       <label>
         Repeats

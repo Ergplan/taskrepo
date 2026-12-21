@@ -12,22 +12,6 @@ import { TaskFields } from './ui';
 const when = (at: number) =>
   new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(at));
 
-// Opens a new Claude chat with this task already written in, so the person can ask for help planning it.
-export function claudeLink(t: Task, nameOf: (id: string) => string) {
-  const lines = [
-    'I am working on this task in our team task app, jouleWise Tasks. Help me plan the next steps and draft anything I need.',
-    '',
-    `Task: ${t.title}`,
-    t.project && `Client: ${t.project}`,
-    `Assigned to ${nameOf(t.assigneeId)} by ${nameOf(t.createdById)}`,
-    t.due && `Due: ${dueState(t.due).label}`,
-    t.details && `Details: ${t.details}`,
-    t.checklist?.length ? `Checklist:\n${t.checklist.map((s) => `- [${s.done ? 'x' : ' '}] ${s.text}`).join('\n')}` : '',
-    t.comments?.length ? `Recent comments:\n${t.comments.slice(-5).map((c) => `- ${nameOf(c.byId)}: ${c.text}`).join('\n')}` : '',
-  ].filter(Boolean);
-  return `https://claude.ai/new?q=${encodeURIComponent(lines.join('\n').slice(0, 6000))}`;
-}
-
 type Props = {
   t: Task;
   me: User;
@@ -81,6 +65,11 @@ export function TaskCard({ t, me, users, back, party, clients, canAsk, helper, n
       </p>
       <Track task={t} />
       {t.details && <p className="details">{t.details}</p>}
+      {(t.files?.length ?? 0) > 0 && (
+        <p className="taskfiles">
+          {t.files!.map((f) => <a key={f.id} className="chip" href={`/api/file/${f.id}`} target="_blank" rel="noopener">{f.name}</a>)}
+        </p>
+      )}
 
       {steps.length > 0 && (
         <div className="steps">
@@ -228,7 +217,7 @@ export function TaskCard({ t, me, users, back, party, clients, canAsk, helper, n
             <Ask taskId={t.id} title={t.title} due={t.due ? due.label : ''} suggest={helper} back={back} />
           </details>
         )}
-        <a className="btn ghost sm" href={claudeLink(t, nameOf)} target="_blank" rel="noopener noreferrer">Ask Claude</a>
+        <Link className="btn ghost sm" href={`/agent?task=${t.id}`}>Ask Claude</Link>
         {!isOpen && canAct && (
           <form action={reopenTask}>
             {ids}
@@ -271,6 +260,7 @@ export function Note({ t, me, back, party, nameOf, tilt, hideClient }: { t: Task
         {t.project && !hideClient && <span className="chip">{t.project}</span>}
         {steps.length > 0 && <span className="chip">{done}/{steps.length} steps</span>}
         {(t.comments?.length ?? 0) > 0 && <span className="chip">{t.comments!.length} {t.comments!.length === 1 ? 'comment' : 'comments'}</span>}
+        {(t.files?.length ?? 0) > 0 && <span className="chip">{t.files!.length} {t.files!.length === 1 ? 'file' : 'files'}</span>}
       </p>
       <p className="who">
         <span className="avatar" title={nameOf(t.assigneeId)}>{initials(t.assigneeId)}</span>

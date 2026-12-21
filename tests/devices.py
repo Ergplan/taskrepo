@@ -92,14 +92,20 @@ with sync_playwright() as p:
     rings = []
     f = tab_to(r"^Assign a task"); rings.append(f and f["ring"])
     page.keyboard.press("Enter")
-    page.keyboard.press("Tab"); page.keyboard.type("Keyboard-only task")
+    # opening the form puts the cursor in its title box by itself (no Tab needed); wait for that, then type
+    page.wait_for_function("document.activeElement && document.activeElement.name === 'title'", timeout=5000)
+    page.keyboard.type("Keyboard-only task")
     f = tab_to(r"^Assign task$", 30); rings.append(f and f["ring"])
     # the For list still needs a person: choose one with the keyboard
     page.focus(".toolbar form [name=assigneeId]"); page.keyboard.press("ArrowDown"); page.keyboard.press("ArrowDown")
     # and a client, now required for a new task: the first one in the list, picked with the keyboard too
     page.focus(".toolbar form [name=project]"); page.keyboard.press("ArrowDown")
+    picked = (page.input_value(".toolbar form [name=assigneeId]"), page.input_value(".toolbar form [name=project]"))
     tab_to(r"^Assign task$", 30); page.keyboard.press("Enter")
-    page.locator(".notice").first.wait_for()
+    try: page.locator(".notice").first.wait_for(timeout=15000)
+    except Exception:
+        print("K1 debug: picked", picked, "title", page.input_value(".toolbar form [name=title]") if page.locator(".toolbar form [name=title]").count() else None, "url", page.url)
+        page.screenshot(path="/tmp/k1.png"); raise
     check("K1 a task can be assigned with the keyboard alone", "Task assigned" in page.locator(".notice").inner_text())
     page.goto(BASE + "/?layout=list&q=Keyboard-only"); page.wait_for_load_state("networkidle")
     task = page.locator("li.task", has=page.locator("h2", has_text="Keyboard-only task")).first

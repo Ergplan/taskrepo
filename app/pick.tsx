@@ -21,7 +21,7 @@ export function ClientPick({ clients, value }: { clients: string[]; value: strin
     <>
       <label>
         Client
-        <select ref={select} name="project" required defaultValue={value} onChange={(e) => setPick(e.target.value)}>
+        <select ref={select} name="project" required defaultValue={value} autoComplete="off" onChange={(e) => setPick(e.target.value)}>
           <option value="" disabled>Choose a client</option>
           {clients.map((name) => <option key={name} value={name}>{name}</option>)}
           <option value={NEW_CLIENT}>+ New client…</option>

@@ -61,3 +61,8 @@ html[data-theme] .nav .teamlist .manage { font-weight: 600; color: var(--accent)
 
 /* New task: naming a new client right in the form */
 .newclientname input { border-color: var(--accent); }
+
+/* Files kept on a task (attached through Ask Claude) */
+.taskfiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.taskfiles .chip { text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taskfiles .chip::before { content: "📎 "; }

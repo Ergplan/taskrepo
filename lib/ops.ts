@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { PARTY } from './board';
-import { change, dueState, type State, type Task, type User } from './data';
+import { change, dueState, type State, type Task, type TaskFile, type User } from './data';
 import { notify, taskMail, type Mail } from './mail';
 import { chatOn, clientKey, post } from './chat';
 import { getState } from './data';
@@ -108,6 +108,56 @@ export async function closeTask(me: User, id: string, rawUpdate: string) {
   });
   notify(mails);
   return { next };
+}
+
+// Changes a task's details. Only what is given changes (a missing or null field keeps its value); the same checks as
+// the form apply. Only the person who assigned it, or an admin, may change it. Emails the people it concerns.
+export async function editTask(me: User, id: string, patch: Record<string, unknown>) {
+  const mails = await change((state) => {
+    const task = find(state, id);
+    if (task.createdById !== me.id && me.role !== 'admin') throw new Refused('Only the person who assigned this task can change it.');
+    if (task.status !== 'open') throw new Refused('That task is closed. Reopen it first to change its details.');
+    const before = { ...task };
+    const given = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null && v !== undefined));
+    const merged = { title: task.title, details: task.details, assigneeId: task.assigneeId, priority: task.priority, due: task.due, project: task.project, repeat: task.repeat ?? '', ...given };
+    Object.assign(task, checkFields(merged, state, task.assigneeId));
+    if (!task.repeat) delete task.repeat;
+    if (task.assigneeId !== before.assigneeId) {
+      const taker = state.users.find((u) => u.id === task.assigneeId)?.name ?? 'someone else';
+      return [
+        ...tell(state.users, me, task, [task.assigneeId], `${me.name} assigned you: ${task.title}`, `${me.name} assigned you a task.`),
+        ...tell(state.users, me, task, [before.assigneeId], `No longer yours: ${task.title}`, `${me.name} moved this task to ${taker}. You do not need to work on it.`),
+      ];
+    }
+    const changed = task.title !== before.title || task.details !== before.details || task.due !== before.due || task.priority !== before.priority;
+    return changed ? tell(state.users, me, task, [task.assigneeId], `Changed: ${task.title}`, `${me.name} changed this task. Check the details and the due date.`) : [];
+  });
+  notify(mails);
+}
+
+// Adds a new client folder (or finds the one with that name). Returns its name and, when it is new, its id.
+export async function addClient(me: User, raw: string) {
+  const name = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (name.length < 2) throw new Refused('Give the new client a name.');
+  const color = [...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 6;
+  return change((state) => {
+    const existing = clientNames(state).find((n) => n.toLowerCase() === name.toLowerCase());
+    if (existing) return { name: existing, id: '', color };
+    const id = newId();
+    state.folders.push({ id, name, color, party: false, logo: 0, byId: me.id, logoTry: Date.now() });
+    return { name, id, color };
+  });
+}
+
+// Attaches a file (already saved in the store) to a task. Anyone on the team may, as with comments.
+export async function attachFile(me: User, id: string, file: Omit<TaskFile, 'byId' | 'at'>) {
+  await change((state) => {
+    const task = find(state, id);
+    const list = (task.files ??= []);
+    if (list.some((f) => f.id === file.id)) return;
+    if (list.length >= 30) throw new Refused('A task can have up to 30 files.');
+    list.push({ ...file, byId: me.id, at: Date.now() });
+  });
 }
 
 export async function startTask(me: User, id: string) {

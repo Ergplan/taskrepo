@@ -145,7 +145,7 @@ with sync_playwright() as p:
         li.locator("textarea[placeholder^='Say where']").fill("Which tariff order applies?"); li.locator("button", has_text="Send message").click()
     kept(tara, bill, ask, "P15 Ask for help keeps the place", "Message sent")
     href = tara.locator(f"#t-{bill} a", has_text="Ask Claude").get_attribute("href")
-    check("P16 Ask Claude opens a prefilled Claude chat", href.startswith("https://claude.ai/new?q=") and "Bill%20check%20A-11" in href)
+    check("P16 Ask Claude opens the in-app agent for this task", href == f"/agent?task={bill}", href)
     def close(li):
         li.locator("summary", has_text="Close with update").click(); li.locator("textarea[name=update]").fill("Checked, two errors found"); li.locator("button", has_text="Close task").click()
     kept(tara, bill, close, "P17 closing keeps the page in place", "Task closed")
