@@ -74,6 +74,9 @@ export function ready() {
 
 async function setUp() {
   const db = sql();
+  // The database is far from the app's servers (each trip is about 0.2 s), so a server that starts up checks with
+  // one query that the tables are there, instead of sending a dozen "create if missing" statements one by one.
+  if (await made(db`select 1 from hx_meta where k = 'seeded'`)) return;
   await db`create table if not exists hx_plants (id text primary key, name text not null, location text not null default '', sort int not null default 0, at bigint not null)`;
   await db`create table if not exists hx_cats (id text primary key, name text not null, sort int not null default 0, at bigint not null)`;
   await db`create table if not exists hx_tasks (id text primary key, plant_id text not null, cat_id text not null, title text not null,
@@ -112,6 +115,15 @@ async function setUp() {
     }
     await tx`insert into hx_meta ${tx({ k: 'seeded', v: String(now) })}`;
   });
+}
+
+// True when the query finds a row; false when it finds none or its table does not exist yet.
+async function made(query: PromiseLike<readonly unknown[]>) {
+  try {
+    return (await query).length > 0;
+  } catch {
+    return false;
+  }
 }
 
 const num = (v: unknown) => Number(v) || 0;

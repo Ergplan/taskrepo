@@ -49,6 +49,10 @@ export function ready(state: State) {
 
 async function setUp(state: State) {
   const db = sql();
+  // One query to see the tables are there (each trip to the database is about 0.2 s), before making any.
+  try {
+    if ((await db`select 1 from chat_meta where k = 'copied'`).length) return;
+  } catch {}
   await db`create table if not exists chat_msgs (
     id text primary key, channel text not null, by_id text not null, body text not null default '',
     task_id text not null default '', kind text not null default 'msg', files jsonb not null default '[]', at bigint not null)`;
