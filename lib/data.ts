@@ -47,6 +47,7 @@ export type Task = {
   repeat?: 'weekly' | 'monthly'; // closing it creates the next one
   checklist?: Step[];
   comments?: Comment[];
+  tagIds?: string[]; // teammates tagged so they know who is doing it: they see it under Tagged me and hear about comments and closing
   files?: TaskFile[]; // attached by the agent (or later by hand); the bytes live with the chat files in the private Blob store
 };
 

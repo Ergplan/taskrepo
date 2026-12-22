@@ -28,7 +28,24 @@ function find(state: State, id: string) {
 export const clientNames = (state: State) =>
   [...new Set([PARTY, ...state.folders.map((f) => f.name), ...state.tasks.map((t) => t.project).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
 
-export type Fields = { title: string; details: string; assigneeId: string; priority: Task['priority']; due: string; project: string; repeat?: Task['repeat'] };
+export type Fields = { title: string; details: string; assigneeId: string; priority: Task['priority']; due: string; project: string; repeat?: Task['repeat']; tagIds?: string[] };
+
+// Who may be tagged on a task: active teammates other than the person it is for, each once. `keep` are the people
+// tagged already, who stay even if deactivated since. Up to 20.
+export function checkTags(raw: unknown, state: State, assigneeId: string, keep: string[] = []): string[] {
+  const list = Array.isArray(raw) ? raw : String(raw ?? '').split(',');
+  const ids = [...new Set(list.map((v) => String(v ?? '').trim()).filter(Boolean))];
+  return ids.filter((id) => id !== assigneeId && state.users.some((u) => u.id === id && (u.active || keep.includes(id)))).slice(0, 20);
+}
+
+// Everyone a task concerns: the person it is for, who assigned it, and who is tagged on it.
+export const circle = (task: Task) => [...new Set([task.assigneeId, task.createdById, ...(task.tagIds ?? [])])];
+
+const tagMails = (users: User[], me: User, task: Task, ids: string[]) => {
+  const doer = ids.length ? (task.assigneeId === me.id ? me.name : users.find((u) => u.id === task.assigneeId)?.name ?? 'a teammate') : '';
+  return tell(users, me, task, ids.filter((id) => id !== me.id), `${me.name} tagged you: ${task.title}`,
+    `${me.name} tagged you on this task so you know ${doer} is doing it. Nothing for you to do; you'll hear about comments and when it closes.`);
+};
 
 // Checks what a person typed for a task. `keep` is the current assignee when editing: they may stay even if deactivated since.
 // The client must be one that exists, so a typo never makes a new client.
@@ -52,6 +69,7 @@ export function checkFields(raw: Record<string, unknown>, state: State, keep = '
     due: /^\d{4}-\d{2}-\d{2}$/.test(due) && !Number.isNaN(Date.parse(due)) ? due : '',
     project: project ?? '',
     repeat: repeat === 'weekly' || repeat === 'monthly' ? repeat : undefined,
+    ...(raw.tagIds !== undefined && raw.tagIds !== null ? { tagIds: checkTags(raw.tagIds, state, assigneeId) } : {}),
   };
 }
 
@@ -61,11 +79,12 @@ export async function createTask(me: User, fields: Fields, steps: string[] = [])
     checklist: steps.map((text) => ({ id: newId(), text: clean(text, 200), done: false })).filter((s) => s.text),
   };
   if (!task.repeat) delete task.repeat;
+  if (!task.tagIds?.length) delete task.tagIds;
   const users = await change((state) => {
     state.tasks.push(task);
     return state.users;
   });
-  notify(tell(users, me, task, [task.assigneeId], `${me.name} assigned you: ${task.title}`, `${me.name} assigned you a task.`));
+  notify([...tell(users, me, task, [task.assigneeId], `${me.name} assigned you: ${task.title}`, `${me.name} assigned you a task.`), ...tagMails(users, me, task, task.tagIds ?? [])]);
   return task;
 }
 
@@ -91,7 +110,7 @@ export async function closeTask(me: User, id: string, rawUpdate: string) {
     if (!involved(task, me)) throw new Refused('Only the assignee, the assigner or an admin can close this task.');
     if (task.status === 'closed') throw new Refused('That task is already closed.');
     Object.assign(task, { status: 'closed', closedAt: Date.now(), closedById: me.id, update });
-    const mails = tell(state.users, me, task, [task.createdById, task.assigneeId], `Closed: ${task.title}`, `${me.name} closed this task with an update.`, { label: 'Closing update', text: update });
+    const mails = tell(state.users, me, task, circle(task), `Closed: ${task.title}`, `${me.name} closed this task with an update.`, { label: 'Closing update', text: update });
     let next: Task | null = null;
     if (task.repeat) {
       const base = task.due || new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
@@ -120,8 +139,12 @@ export async function editTask(me: User, id: string, patch: Record<string, unkno
     const before = { ...task };
     const given = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null && v !== undefined));
     const merged = { title: task.title, details: task.details, assigneeId: task.assigneeId, priority: task.priority, due: task.due, project: task.project, repeat: task.repeat ?? '', ...given };
-    Object.assign(task, checkFields(merged, state, task.assigneeId));
+    const { tagIds: _ignored, ...fields } = checkFields(merged, state, task.assigneeId);
+    Object.assign(task, fields);
     if (!task.repeat) delete task.repeat;
+    // Whoever the task moves to is no longer just tagged on it.
+    if (task.tagIds) task.tagIds = task.tagIds.filter((id) => id !== task.assigneeId);
+    if (!task.tagIds?.length) delete task.tagIds;
     if (task.assigneeId !== before.assigneeId) {
       const taker = state.users.find((u) => u.id === task.assigneeId)?.name ?? 'someone else';
       return [
@@ -160,6 +183,26 @@ export async function attachFile(me: User, id: string, file: Omit<TaskFile, 'byI
   });
 }
 
+// Sets who is tagged on a task. The person it is for, who assigned it, or an admin can do it; anyone tagged can take
+// themselves off. Newly tagged people get an email.
+export async function tagTask(me: User, id: string, raw: unknown) {
+  const mails = await change((state) => {
+    const task = find(state, id);
+    const before = task.tagIds ?? [];
+    let next = checkTags(raw, state, task.assigneeId, before);
+    if (!involved(task, me)) {
+      if (!before.includes(me.id)) throw new Refused('Only the person it is for, who assigned it, or an admin can tag people on this task.');
+      // Someone only tagged may take themselves off, nothing else.
+      next = before.filter((x) => x !== me.id);
+    }
+    if (task.status !== 'open') throw new Refused('That task is closed. Reopen it first to tag people.');
+    if (next.length) task.tagIds = next;
+    else delete task.tagIds;
+    return tagMails(state.users, me, task, next.filter((x) => !before.includes(x)));
+  });
+  notify(mails);
+}
+
 export async function startTask(me: User, id: string) {
   await change((state) => {
     const task = find(state, id);
@@ -181,7 +224,7 @@ export async function addComment(me: User, id: string, raw: string) {
     (task.comments ??= []).push({ id: made.id, byId: me.id, text, at: made.at });
     if (task.comments.length > 200) task.comments.splice(0, task.comments.length - 200);
     // Everyone in the thread hears about a new comment: the assignee, the assigner and anyone who has commented before.
-    const thread = [...new Set([task.assigneeId, task.createdById, ...task.comments.map((c) => c.byId)])];
+    const thread = [...new Set([...circle(task), ...task.comments.map((c) => c.byId)])];
     return tell(state.users, me, task, thread, `${me.name} commented: ${task.title}`, `${me.name} commented on this task.`, { label: 'Comment', text });
   });
   notify(mails);

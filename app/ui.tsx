@@ -83,6 +83,7 @@ export function TaskFields({ users, meId, task, project, clients }: { users: Use
           <option value="monthly">Every month</option>
         </select>
       </label>
+      {!task && <TagPick users={users} meId={meId} />}
       {!task && (
         <label className="wide">
           Steps, optional: one per line
@@ -90,5 +91,21 @@ export function TaskFields({ users, meId, task, project, clients }: { users: Use
         </label>
       )}
     </>
+  );
+}
+
+// Teammates to tag on a task, so they know who is doing it. Ticked boxes; the person it is for is left out when saved.
+export function TagPick({ users, meId, now = [], skip = '' }: { users: User[]; meId: string; now?: string[]; skip?: string }) {
+  const people = users.filter((u) => (u.active || now.includes(u.id)) && u.id !== skip);
+  return (
+    <fieldset className="wide tagpick">
+      <legend>Tag teammates, optional: they are told who is doing it</legend>
+      {people.map((u) => (
+        <label key={u.id} className="tagbox">
+          <input type="checkbox" name="tagIds" value={u.id} defaultChecked={now.includes(u.id)} />
+          <span>{u.name}{u.id === meId ? ' (me)' : ''}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }

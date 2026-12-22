@@ -230,6 +230,14 @@ export async function startTask(form: FormData) {
   go(form, 'done', 'Saved.');
 }
 
+export async function tagTask(form: FormData) {
+  const me = await requireUser();
+  const tags = form.getAll('tagIds').map(String);
+  const leaving = text(form, 'leave') === '1';
+  await run(form, () => ops.tagTask(me, text(form, 'id'), leaving ? [] : tags));
+  go(form, 'done', leaving ? 'You are no longer tagged on that task.' : tags.length ? 'Tagged. They have been told who is doing it.' : 'No one is tagged on that task now.');
+}
+
 export async function commentTask(form: FormData) {
   const me = await requireUser();
   await run(form, () => ops.addComment(me, text(form, 'id'), text(form, 'text')));

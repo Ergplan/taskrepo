@@ -6,8 +6,8 @@ import { involved } from '../lib/ops';
 import { closeTask, deleteTask, editTask, reopenTask } from './actions';
 import { RateForm, ShoutForm, Stars, Track } from './board';
 import { Ask, Cancel, Submit } from './client';
-import { commentTask, startTask, stepTask } from './more';
-import { TaskFields } from './ui';
+import { commentTask, startTask, stepTask, tagTask } from './more';
+import { TagPick, TaskFields } from './ui';
 
 const when = (at: number) =>
   new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(at));
@@ -37,6 +37,7 @@ export function TaskCard({ t, me, users, back, party, clients, canAsk, helper, n
   const canShout = !isOpen && admin && t.assigneeId !== me.id;
   const steps = t.checklist ?? [];
   const comments = t.comments ?? [];
+  const tagged = t.tagIds ?? [];
   const ids: ReactNode = (
     <>
       <input type="hidden" name="id" value={t.id} />
@@ -63,6 +64,11 @@ export function TaskCard({ t, me, users, back, party, clients, canAsk, helper, n
       <p className="meta">
         For {nameOf(t.assigneeId)}, assigned by {nameOf(t.createdById)} on {shortDate(t.createdAt)}
       </p>
+      {tagged.length > 0 && (
+        <p className="meta tagged">
+          Tagged: {tagged.map((id) => <span key={id} className={`chip${id === me.id ? ' go' : ''}`}>{id === me.id ? 'You' : nameOf(id)}</span>)}
+        </p>
+      )}
       <Track task={t} />
       {t.details && <p className="details">{t.details}</p>}
       {(t.files?.length ?? 0) > 0 && (
@@ -159,6 +165,26 @@ export function TaskCard({ t, me, users, back, party, clients, canAsk, helper, n
           <form action={startTask}>
             {ids}
             <Submit className={t.startedAt ? 'btn ghost sm' : 'btn sm go'} busy="Saving…">{t.startedAt ? 'Mark not started' : 'Start'}</Submit>
+          </form>
+        )}
+        {isOpen && canAct && (
+          <details name={`act-${t.id}`}>
+            <summary className="btn ghost sm">{tagged.length ? `Tagged (${tagged.length})` : 'Tag teammates'}</summary>
+            <form action={tagTask} className="grid">
+              {ids}
+              <TagPick users={users} meId={me.id} now={tagged} skip={t.assigneeId} />
+              <div className="formacts">
+                <Submit busy="Saving…">Save tags</Submit>
+                <Cancel />
+              </div>
+            </form>
+          </details>
+        )}
+        {isOpen && !canAct && tagged.includes(me.id) && (
+          <form action={tagTask}>
+            {ids}
+            <input type="hidden" name="leave" value="1" />
+            <Submit className="btn ghost sm" busy="Saving…">Untag me</Submit>
           </form>
         )}
         {isOpen && canAct && (
@@ -261,6 +287,7 @@ export function Note({ t, me, back, party, nameOf, tilt, hideClient }: { t: Task
         {steps.length > 0 && <span className="chip">{done}/{steps.length} steps</span>}
         {(t.comments?.length ?? 0) > 0 && <span className="chip">{t.comments!.length} {t.comments!.length === 1 ? 'comment' : 'comments'}</span>}
         {(t.files?.length ?? 0) > 0 && <span className="chip">{t.files!.length} {t.files!.length === 1 ? 'file' : 'files'}</span>}
+        {(t.tagIds?.length ?? 0) > 0 && <span className={`chip${t.tagIds!.includes(me.id) ? ' doing' : ''}`} title={`Tagged: ${t.tagIds!.map(nameOf).join(', ')}`}>{t.tagIds!.includes(me.id) ? 'You are tagged' : `${t.tagIds!.length} tagged`}</span>}
       </p>
       <p className="who">
         <span className="avatar" title={nameOf(t.assigneeId)}>{initials(t.assigneeId)}</span>

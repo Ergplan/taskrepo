@@ -192,6 +192,8 @@ export async function changeMember(form: FormData) {
 }
 
 const fieldsOf = (form: FormData) => Object.fromEntries(['title', 'details', 'assigneeId', 'priority', 'due', 'project', 'repeat'].map((k) => [k, form.get(k)]));
+// Only the new-task form carries tags; changing tags later has its own button (Tag teammates) on the task.
+const tagsOf = (form: FormData) => form.getAll('tagIds').map(String);
 
 // A new task needs a client. One that does not exist yet can be named in the form ("+ New client…"): it is added as a
 // client folder first (with a logo made for it, as + New client does), unless it turns out to exist already.
@@ -201,7 +203,7 @@ export async function createTask(form: FormData) {
   let made = '';
   await run(back, async () => {
     const steps = String(form.get('steps') ?? '').split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 30);
-    const raw = fieldsOf(form) as Record<string, unknown>;
+    const raw = { ...fieldsOf(form), tagIds: tagsOf(form) } as Record<string, unknown>;
     if (raw.project === '__new') {
       const name = text(form, 'newClient').replace(/\s+/g, ' ').slice(0, 60);
       if (name.length < 2 || name === NONE) throw new Stop('Give the new client a name.');
@@ -254,7 +256,7 @@ export async function reopenTask(form: FormData) {
       if (!involved(task, me)) throw new Stop('Only the assignee, the assigner or an admin can reopen this task.');
       if (task.status === 'open') return [];
       Object.assign(task, { status: 'open', closedAt: 0 });
-      return tell(state.users, me, task, [task.assigneeId, task.createdById], `Reopened: ${task.title}`, `${me.name} reopened this task. It is open again.`);
+      return tell(state.users, me, task, ops.circle(task), `Reopened: ${task.title}`, `${me.name} reopened this task. It is open again.`);
     });
     notify(mails);
   });

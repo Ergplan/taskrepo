@@ -25,7 +25,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   after(() => fillLogos().catch(() => {}));
   const { users, tasks } = state;
   const nameOf = (id: string) => (id === me.id ? 'you' : users.find((u) => u.id === id)?.name ?? 'someone');
-  const view = ['mine', 'given', 'late', 'closed'].includes(sp.view ?? '') ? (sp.view as string) : 'open';
+  const view = ['mine', 'given', 'tagged', 'late', 'closed'].includes(sp.view ?? '') ? (sp.view as string) : 'open';
   const saved = (await cookies()).get('jw_layout')?.value;
   const chosen: 'board' | 'list' = sp.layout === 'list' || sp.layout === 'board' ? sp.layout : saved === 'list' ? 'list' : 'board';
   const project = sp.project ?? '';
@@ -42,6 +42,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   const open = tasks.filter((t) => t.status === 'open');
   const mine = open.filter((t) => t.assigneeId === me.id);
   const given = open.filter((t) => t.createdById === me.id);
+  const tagged = open.filter((t) => t.tagIds?.includes(me.id));
   const overdue = open.filter((t) => dueState(t.due).late);
   const closed = tasks.filter((t) => t.status === 'closed');
   const late = mine.filter((t) => dueState(t.due).late).length;
@@ -76,7 +77,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   const sorter = (a: Task, b: Task) => (order(a) < order(b) ? -1 : 1);
   const matches = (t: Task) =>
     inFolder(t) && (!person || t.assigneeId === person) && (!needle || `${t.title} ${t.details} ${t.project}`.toLowerCase().includes(needle));
-  const pool = view === 'closed' ? closed : view === 'mine' ? mine : view === 'given' ? given : view === 'late' ? overdue : open;
+  const pool = view === 'closed' ? closed : view === 'mine' ? mine : view === 'given' ? given : view === 'tagged' ? tagged : view === 'late' ? overdue : open;
   const found = one
     ? [one]
     : pool
@@ -120,7 +121,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   ];
   // Picked from the Team list in the left menu: the heading names the person.
   const personName = person ? users.find((u) => u.id === person)?.name ?? '' : '';
-  const viewNames: Record<string, string> = { open: 'All open tasks', mine: 'Mine', given: 'Assigned by me', late: 'Overdue', closed: 'Closed' };
+  const viewNames: Record<string, string> = { open: 'All open tasks', mine: 'Mine', given: 'Assigned by me', tagged: 'Tagged me', late: 'Overdue', closed: 'Closed' };
   const canSetFolder = named && (me.role === 'admin' || meta?.byId === me.id);
   const exportHref = `/api/export${project || person || q ? `?${new URLSearchParams(Object.entries({ project, person, q }).filter(([, v]) => v)).toString()}` : ''}`;
 

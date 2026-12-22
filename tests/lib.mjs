@@ -30,7 +30,10 @@ export class Browser {
     if (!form) throw new Error(`no form with "${marker}" on ${path}`);
     const body = new FormData();
     for (const m of form.matchAll(/<input type="hidden" name="([^"]*)"(?: value="([^"]*)")?/g)) body.append(m[1], m[2] ?? '');
-    for (const [k, v] of Object.entries(fields)) body.set(k, v);
+    for (const [k, v] of Object.entries(fields)) {
+      body.delete(k);
+      for (const one of Array.isArray(v) ? v : [v]) body.append(k, one);
+    }
     return this.request(page.url.pathname + page.url.search, { method: 'POST', body });
   }
 }

@@ -30,10 +30,10 @@ export const tools = [
   {
     name: 'create_task',
     title: 'Assign a task',
-    description: 'Create a task and assign it. Assignee is a teammate name or email; leave it out to assign to yourself. Client must be an existing client (see list_clients). Due is YYYY-MM-DD. The assignee gets an email.',
+    description: 'Create a task and assign it. Assignee is a teammate name or email; leave it out to assign to yourself. Client must be an existing client (see list_clients). Due is YYYY-MM-DD. The assignee gets an email. Tag is teammates (names or emails) to keep informed of who is doing it; they get an email too.',
     inputSchema: {
       type: 'object',
-      properties: { title: str, assignee: str, details: str, due: str, priority: { type: 'string', enum: ['high', 'normal', 'low'] }, client: str, repeat: { type: 'string', enum: ['weekly', 'monthly'] }, steps: { type: 'array', items: str, maxItems: 30 } },
+      properties: { tag: { type: 'array', items: str, maxItems: 20 }, title: str, assignee: str, details: str, due: str, priority: { type: 'string', enum: ['high', 'normal', 'low'] }, client: str, repeat: { type: 'string', enum: ['weekly', 'monthly'] }, steps: { type: 'array', items: str, maxItems: 30 } },
       required: ['title'],
     },
     annotations: write,
@@ -43,6 +43,13 @@ export const tools = [
   { name: 'add_step', title: 'Add a checklist step', description: 'Add a step to a task checklist.', inputSchema: { type: 'object', properties: { task_id: str, text: str }, required: ['task_id', 'text'] }, annotations: write },
   { name: 'tick_step', title: 'Tick a checklist step', description: 'Mark a checklist step done, or not done if it already is. Give the step id or its exact text.', inputSchema: { type: 'object', properties: { task_id: str, step: str }, required: ['task_id', 'step'] }, annotations: write },
   { name: 'close_task', title: 'Close a task', description: 'Close a task with an update saying what was done. The assigner is emailed. Repeating tasks open their next one.', inputSchema: { type: 'object', properties: { task_id: str, update: str }, required: ['task_id', 'update'] }, annotations: { ...write, destructiveHint: false } },
+  {
+    name: 'tag_people',
+    title: 'Tag teammates on a task',
+    description: 'Set who is tagged on an open task, so they know who is doing it: give the full list of teammates (names or emails) to tag; an empty list removes all tags. Newly tagged people get an email and see the task under Tagged me. The person it is for, who assigned it, or an admin can do this.',
+    inputSchema: { type: 'object', properties: { task_id: str, people: { type: 'array', items: str, maxItems: 20 } }, required: ['task_id', 'people'] },
+    annotations: write,
+  },
   {
     name: 'edit_task',
     title: 'Change task details',
@@ -55,7 +62,7 @@ export const tools = [
 export function line(t: Task, nameOf: (id: string) => string) {
   const status = t.status === 'closed' ? `closed ${shortDate(t.closedAt)}${onTime(t) ? ' on time' : ' late'}` : `${t.startedAt ? 'in progress' : 'to do'}, ${dueState(t.due).label.toLowerCase()}`;
   const steps = t.checklist?.length ? `, ${t.checklist.filter((s) => s.done).length}/${t.checklist.length} steps` : '';
-  return `- [${t.id}] ${t.title} (${t.project || 'no client'}; for ${nameOf(t.assigneeId)}, from ${nameOf(t.createdById)}; ${status}${t.priority !== 'normal' ? `, ${t.priority} priority` : ''}${steps})`;
+  return `- [${t.id}] ${t.title} (${t.project || 'no client'}; for ${nameOf(t.assigneeId)}, from ${nameOf(t.createdById)}${t.tagIds?.length ? `; tagged ${t.tagIds.map(nameOf).join(', ')}` : ''}; ${status}${t.priority !== 'normal' ? `, ${t.priority} priority` : ''}${steps})`;
 }
 
 export function full(t: Task, nameOf: (id: string) => string) {
@@ -66,6 +73,7 @@ export function full(t: Task, nameOf: (id: string) => string) {
     `Assigned to ${nameOf(t.assigneeId)} by ${nameOf(t.createdById)} on ${shortDate(t.createdAt)}`,
     `Status: ${t.status === 'closed' ? `closed ${shortDate(t.closedAt)} by ${nameOf(t.closedById)}` : t.startedAt ? 'in progress' : 'to do'}`,
     `Due: ${t.due ? `${t.due} (${dueState(t.due).label})` : 'no due date'}; priority ${t.priority}${t.repeat ? `; repeats ${t.repeat}` : ''}`,
+    t.tagIds?.length ? `Tagged: ${t.tagIds.map(nameOf).join(', ')}` : '',
     t.details && `Details: ${t.details}`,
     t.checklist?.length ? `Checklist:\n${t.checklist.map((s) => `  - [${s.done ? 'x' : ' '}] ${s.text} (step id ${s.id})`).join('\n')}` : 'Checklist: none',
     t.comments?.length ? `Comments:\n${t.comments.slice(-20).map((c) => `  - ${nameOf(c.byId)}, ${shortDate(c.at)}: ${c.text}`).join('\n')}` : 'Comments: none',
@@ -152,7 +160,8 @@ export async function call(me: User, name: string, args: Record<string, unknown>
       return state.users.filter((u) => u.active).map((u) => `- ${u.name} <${u.email}>${u.role === 'admin' ? ', admin' : ''}: ${state.tasks.filter((t) => t.status === 'open' && t.assigneeId === u.id).length} open`).join('\n');
     case 'create_task': {
       const assignee = personFrom(state, me, args.assignee);
-      const fields = ops.checkFields({ ...args, assigneeId: assignee.id, project: args.client ?? '' }, state);
+      const tagIds = Array.isArray(args.tag) ? args.tag.map((p: unknown) => personFrom(state, me, p).id) : [];
+      const fields = ops.checkFields({ ...args, assigneeId: assignee.id, project: args.client ?? '', tagIds }, state);
       if (args.due && !fields.due) throw new ops.Refused('Give the due date as YYYY-MM-DD.');
       const task = await ops.createTask(me, fields, Array.isArray(args.steps) ? args.steps.map(String) : []);
       return `Assigned to ${assignee.id === me.id ? 'you' : assignee.name}.\n${full(task, nameOf)}`;
@@ -184,6 +193,13 @@ export async function call(me: User, name: string, args: Record<string, unknown>
       const task = taskFrom(state, args.task_id);
       const { next } = await ops.closeTask(me, task.id, String(args.update ?? ''));
       return `Closed "${task.title}".${next ? ` It repeats: the next one is open, due ${next.due}.` : ''}`;
+    }
+    case 'tag_people': {
+      const task = taskFrom(state, args.task_id);
+      const ids = (Array.isArray(args.people) ? args.people : []).map((p: unknown) => personFrom(state, me, p).id);
+      await ops.tagTask(me, task.id, ids);
+      const fresh = (await getState()).tasks.find((t) => t.id === task.id)!;
+      return fresh.tagIds?.length ? `Tagged on "${fresh.title}": ${fresh.tagIds.map(nameOf).join(', ')}.` : `No one is tagged on "${fresh.title}" now.`;
     }
     case 'edit_task': {
       const task = taskFrom(state, args.task_id);

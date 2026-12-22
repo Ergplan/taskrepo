@@ -44,7 +44,7 @@ const call = async (method, params, token = t.access_token) => { const res = awa
 r = await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } });
 check('C10 initialize', r.json?.result?.serverInfo?.name);
 r = await call('tools/list', {}); const names = r.json?.result?.tools?.map((x) => x.name) ?? [];
-check('C11 twelve tools listed, edit_task included', names.length === 12 && names.includes('whats_new') && names.includes('create_task') && names.includes('edit_task'), names.join(','));
+check('C11 thirteen tools listed, edit_task and tag_people included', names.length === 13 && names.includes('whats_new') && names.includes('create_task') && names.includes('edit_task') && names.includes('tag_people'), names.join(','));
 const tool = async (name, args) => { const x = await call('tools/call', { name, arguments: args }); const res = x.json?.result; return { err: !!res?.isError, text: res?.content?.[0]?.text ?? '' }; };
 let x = await tool('list_tasks', {}); check('C12 list_tasks reads the board', !x.err && x.text.includes('Sample task'), x.text.slice(0, 120));
 x = await tool('list_people', {}); const people = x.text; check('C13 list_people', people.includes('Ravi Kumar'));

@@ -8,7 +8,8 @@ import type { State, User } from './data';
 // The team chat: direct messages between two people and one channel per client, kept in Postgres (Neon on Vercel).
 // A channel is a key: "dm:<id>:<id>" (the two ids sorted) or "c:<client name>".
 // Task comments on a client's tasks also appear in that client's channel.
-const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL ?? '';
+// The app's own database in Singapore (TASKS_...) when it is connected; before that, the shared one in Washington.
+const url = process.env.TASKS_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
 export const chatOn = !!url;
 
 const g = globalThis as unknown as { __jwSql?: postgres.Sql; __jwChatReady?: Promise<void> };

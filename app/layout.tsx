@@ -55,6 +55,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         open: open.length,
         mine: open.filter((t) => t.assigneeId === me.id).length,
         given: open.filter((t) => t.createdById === me.id).length,
+        tagged: open.filter((t) => t.tagIds?.includes(me.id)).length,
         late: open.filter((t) => dueState(t.due).late).length,
         closed: state.tasks.length - open.length,
       }

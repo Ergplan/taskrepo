@@ -385,7 +385,7 @@ with sync_playwright() as p:
     def _():
         go(asha)
         check("No tasks yet. Assign the first one above." in asha.locator(".empty").inner_text())
-        check([a.inner_text().split()[-1] for a in asha.locator("nav.seg:not(.layout) a").all()] == ["0"] * 5)
+        check([a.inner_text().split()[-1] for a in asha.locator("nav.seg:not(.layout) a").all()] == ["0"] * 6)
 
     @case("D02", "Tasks", "Admin", "Title is required", "Open Assign a task and leave the title empty", "Form does not submit")
     def _():
@@ -453,11 +453,11 @@ with sync_playwright() as p:
         go(asha)
         check(asha.locator("li.task h2").first.inner_text() == "Sign HSFPL agreement draft", asha.locator("li.task h2").all_text_contents())
 
-    @case("D09", "Tasks", "Admin", "Tab counts and views", "Read the five tab counts, then open Mine and Assigned by me", "Counts are 4, 1, 2, 1, 0; each view lists only matching tasks")
+    @case("D09", "Tasks", "Admin", "Tab counts and views", "Read the six tab counts, then open Mine and Assigned by me", "Counts are 4, 1, 2, 0, 1, 0; each view lists only matching tasks")
     def _():
         go(asha)
         counts = [a.inner_text().split()[-1] for a in asha.locator("nav.seg:not(.layout) a").all()]
-        check(counts == ["4", "1", "2", "1", "0"], f"counts {counts!r}")
+        check(counts == ["4", "1", "2", "0", "1", "0"], f"counts {counts!r}")
         asha.locator("nav.seg:not(.layout) a", has_text="Mine").click()
         asha.wait_for_url(re.compile(r"view=mine"))
         asha.wait_for_function("document.querySelectorAll('li.task').length === 1")

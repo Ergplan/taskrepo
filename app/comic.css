@@ -265,3 +265,12 @@ html:has(.bugbin) main { padding-bottom: 104px; }
 .client-col.drop-here { outline: 3px dashed #2f6fe0; outline-offset: 4px; background: linear-gradient(160deg, rgba(232, 240, 255, 0.95), rgba(214, 228, 252, 0.8)); }
 .movetoast { position: fixed; left: 50%; bottom: 28px; z-index: 62; transform: translateX(-50%); margin: 0; padding: 10px 16px; border-radius: 14px; background: #2a3148; color: #fff; font-weight: 600; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.5); }
 .movetoast.bad { background: #8f1d32; }
+
+/* Tag teammates: a wrap of tickable names. */
+.tagpick { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.tagpick legend { font-size: 13px; margin-bottom: 6px; padding: 0; }
+.tagpick .tagbox { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); font-size: 13px; cursor: pointer; margin: 0; }
+.tagpick .tagbox input { width: auto; min-height: 0; margin: 0; }
+.tagpick .tagbox:has(input:checked) { background: #fff1e6; border-color: #f08a3c; }
+.tagpick .tagbox:has(input:focus-visible) { outline: 2px solid #f08a3c; outline-offset: 2px; }
+.meta.tagged { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

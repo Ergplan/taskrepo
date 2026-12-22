@@ -385,14 +385,14 @@ export function DragToClient() {
 }
 
 // The task views in the left menu always cover every client, like their counts; inside a client folder none is marked.
-const views = [['open', 'All open'], ['mine', 'Mine'], ['given', 'Assigned by me'], ['late', 'Overdue'], ['closed', 'Closed']] as const;
+const views = [['open', 'All open'], ['mine', 'Mine'], ['given', 'Assigned by me'], ['tagged', 'Tagged me'], ['late', 'Overdue'], ['closed', 'Closed']] as const;
 export function Views({ counts }: { counts: Record<string, number> }) {
   const path = usePathname();
   const sp = useSearchParams();
   const here = path === '/' && !sp.get('task') && !sp.get('project');
   const view = here ? sp.get('view') ?? 'open' : '';
   const href = (target: string) => (target === 'open' ? '/' : `/?view=${target}`);
-  const count = { open: counts.open, mine: counts.mine, given: counts.given, late: counts.late, closed: counts.closed };
+  const count = { open: counts.open, mine: counts.mine, given: counts.given, tagged: counts.tagged ?? 0, late: counts.late, closed: counts.closed };
   return (
     <nav className="seg views" aria-label="Which tasks">
       {views.map(([id, label]) => (
