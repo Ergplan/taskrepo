@@ -17,6 +17,7 @@ fresh X=1; run flow node $T/flow.mjs
 fresh X=1; run folders node $T/fun.mjs
 fresh RESEND_API_KEY=local-test-x MAIL_API_URL=http://127.0.0.1:3222/emails APP_URL=http://localhost:3111; run email node $T/mail.mjs
 fresh X=1; seed 12; run claude node $T/claude.mjs
+fresh X=1; seed 12; run prmcp node $T/prmcp.mjs
 fresh X=1; seed 12; run board python3 $T/drag.py
 fresh X=1; run clicks python3 $T/suite.py
 fresh X=1; run persona python3 $T/persona.py

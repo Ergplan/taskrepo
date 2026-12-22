@@ -25,7 +25,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         <h2>Use with your Claude</h2>
         <p className="meta">
           Connect your own Claude and ask it things like &ldquo;What is on my plate this week?&rdquo;, &ldquo;Assign Ravi the Haldiram bill check for Friday&rdquo; or
-          &ldquo;Close the BRPL note with this update&rdquo;. It acts as you, with the same rights you have here.
+          &ldquo;Close the BRPL note with this update&rdquo;. It can also make proposals from the standard blocks: &ldquo;Make a proposal for Ralson on the jouleWise
+          letterhead with the open access and IEX trading blocks&rdquo;. Fees stay standard; it may reword a block for the client, and it checks the proposal for errors.
+          It acts as you, with the same rights you have here.
         </p>
         <div className="invite">
           <label>

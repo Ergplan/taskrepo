@@ -2,6 +2,10 @@ import { originOf, personOf } from '../../lib/claude';
 import { today } from '../../lib/data';
 import * as ops from '../../lib/ops';
 import { call, tools } from '../../lib/tools';
+import { callPr, prTools } from '../../lib/pr-tools';
+import { Refused as PrRefused } from '../../lib/proposals';
+
+const allTools = [...tools, ...prTools];
 
 // jouleWise Tasks as an MCP server, so each person's Claude can read and update tasks as them.
 // Streamable HTTP, answered as plain JSON with no session, which Claude supports.
@@ -36,21 +40,22 @@ export async function POST(request: Request) {
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[1],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'jouleWise Tasks', version: '1.0.0' },
-        instructions: `You are connected to jouleWise Tasks as ${me.name}. Use whats_new for a short brief of what changed since they last checked, list_tasks to see their tasks, get_task for detail, and the other tools to act as them. Dates are in India time; today is ${today()}.`,
+        instructions: `You are connected to jouleWise Tasks as ${me.name}. Use whats_new for a short brief of what changed since they last checked, list_tasks to see their tasks, get_task for detail, and the other tools to act as them. Dates are in India time; today is ${today()}. Proposals: read proposal_templates first and build only from the standard blocks and letterheads; fees and payment terms are standard and cannot be changed through these tools; you may reword a block for one client with rewrite_block, keeping its scope; write plain, clear English; every result ends with Checks, and a proposal is ready only when it shows no errors. Ask the person for anything missing (such as the addressee's address) instead of guessing.`,
       });
     }
     case 'ping':
       return reply(msg.id, {});
     case 'tools/list':
-      return reply(msg.id, { tools });
+      return reply(msg.id, { tools: allTools });
     case 'tools/call': {
       const name = String(msg.params?.name ?? '');
-      if (!tools.some((t) => t.name === name)) return fail(msg.id, -32602, `Unknown tool ${name}`);
+      if (!allTools.some((t) => t.name === name)) return fail(msg.id, -32602, `Unknown tool ${name}`);
       try {
-        const text = await call(me, name, (msg.params?.arguments as Record<string, unknown>) ?? {});
+        const args = (msg.params?.arguments as Record<string, unknown>) ?? {};
+        const text = prTools.some((t) => t.name === name) ? await callPr(me, name, args) : await call(me, name, args);
         return reply(msg.id, { content: [{ type: 'text', text }], isError: false });
       } catch (e) {
-        if (e instanceof ops.Refused) return reply(msg.id, { content: [{ type: 'text', text: e.message }], isError: true });
+        if (e instanceof ops.Refused || e instanceof PrRefused) return reply(msg.id, { content: [{ type: 'text', text: e.message }], isError: true });
         throw e;
       }
     }
