@@ -274,3 +274,8 @@ html:has(.bugbin) main { padding-bottom: 104px; }
 .tagpick .tagbox:has(input:checked) { background: #fff1e6; border-color: #f08a3c; }
 .tagpick .tagbox:has(input:focus-visible) { outline: 2px solid #f08a3c; outline-offset: 2px; }
 .meta.tagged { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+
+/* A new client's name that looks like an existing client. */
+.alike { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: #fff1e6; border: 1px solid #f08a3c; font-size: 13px; }
+.alike .tick { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px; margin: 0; }
+.alike .tick input { width: auto; min-height: 0; }

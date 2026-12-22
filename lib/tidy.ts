@@ -2,12 +2,13 @@ import { randomBytes } from 'node:crypto';
 import { PARTY } from './board';
 import { renameClient } from './chat';
 import { change, getState, type State } from './data';
+import { alike, sameName } from './alike';
 
 // A check of the team's data for the mix-ups that make a client show twice or a task lose its client:
 // names that differ only in capitals or spaces, tasks naming a client that has no folder, tasks with no client,
 // and people a task points at who are no longer on the team. `fix` repairs what has one clear answer and lists the rest.
 
-export type Finding = { kind: string; problem: string; fix: string; fixed: boolean };
+export type Finding = { kind: string; problem: string; fix: string; fixed: boolean; pair?: [string, string] };
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
 const low = (s: string) => squash(s).toLowerCase();
 
@@ -47,6 +48,15 @@ export function check(state: State, fix: boolean) {
         moves.push([other.name, keep.name]);
         state.folders.splice(state.folders.indexOf(other), 1);
       }
+    }
+  }
+
+  // 2b. Two clients whose names look alike (Lumex Tech, Lumax). Only a person can say whether they are one client:
+  // listed until someone merges them (Delete client, move its tasks to the other) or says they are different.
+  for (const [i, a] of state.folders.entries()) {
+    for (const b of state.folders.slice(i + 1)) {
+      if (sameName(a.name, b.name) || !alike(a.name, b.name) || a.apart?.includes(b.id) || b.apart?.includes(a.id)) continue;
+      found.push({ kind: 'alike', problem: `"${a.name}" and "${b.name}" look like the same client. If they are, open one, choose Delete client and move its tasks to the other.`, fix: '', fixed: false, pair: [a.id, b.id] });
     }
   }
 
@@ -103,6 +113,12 @@ export function check(state: State, fix: boolean) {
     }
   }
 
+  // 5b. Open tasks waiting on someone who has been deactivated: nobody is working on them.
+  for (const u of state.users.filter((x) => !x.active)) {
+    const n = state.tasks.filter((t) => t.status === 'open' && t.assigneeId === u.id).length;
+    if (n) note('idle', `${n} open task(s) are for ${u.name}, who is deactivated. Give them to someone else with Change details.`, '');
+  }
+
   // 6. Tasks that appear twice (same id).
   const seen = new Set<string>();
   for (const t of [...state.tasks]) {
@@ -127,4 +143,12 @@ export async function repair() {
     for (const [from, to] of moves) await renameClient(state, from, to).catch((e) => console.error('tidy: channel not moved', e));
   }
   return found;
+}
+
+// A person says two look-alike clients really are different: the data check stops listing the pair.
+export async function keepApart(a: string, b: string) {
+  await change((state) => {
+    const one = state.folders.find((f) => f.id === a);
+    if (one && state.folders.some((f) => f.id === b)) one.apart = [...new Set([...(one.apart ?? []), b])];
+  });
 }

@@ -30,3 +30,4 @@ html[data-theme='glass'] .cc-people .avatar { display: inline-grid; place-items:
 .datacheck { padding: 18px 22px; margin: 14px 0; border-left: 4px solid #f08a3c; }
 .datacheck h2 { font-size: 17px; margin: 0 0 8px; }
 .datacheck ul { margin: 0 0 12px; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+.datacheck form.inline { display: inline-block; margin-left: 8px; }

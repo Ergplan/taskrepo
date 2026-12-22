@@ -190,7 +190,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
             </div>
           </form>
         </details>
-        <NewClient back={back} />
+        <NewClient back={back} clients={clientList} />
         {!one && (view === 'open' || inClient) && !day && (
           <nav className="seg layout" aria-label="Show tasks as">
             <Link href={link(view, { layout: 'board' })} scroll={false} aria-current={layout === 'board' ? 'page' : undefined}>Board</Link>
@@ -208,7 +208,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
         <>
           {canSetFolder && (
             <div className="clientacts">
-              <FolderSettings folder={folder} back={back} admin={me.role === 'admin'} />
+              <FolderSettings folder={folder} back={back} admin={me.role === 'admin'} clients={clientList} />
               <DeleteClient folder={folder} count={tasks.filter((t) => t.project === folder.key).length} clients={clientList} admin={me.role === 'admin'} back={back} />
             </div>
           )}

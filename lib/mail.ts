@@ -112,7 +112,7 @@ export function notify(mails: Mail[]) {
   const list = mails.filter((mail) => {
     const wanted = mail.must || (mail.to.mail !== false && mail.to.id !== mail.from.id);
     const ok = mail.to.active && wanted && !seen.has(mail.to.id);
-    seen.add(mail.to.id);
+    if (ok) seen.add(mail.to.id);
     return ok;
   });
   if (!list.length) return;

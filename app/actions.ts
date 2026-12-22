@@ -213,8 +213,9 @@ export async function createTask(form: FormData) {
       const added = await change((state) => {
         const existing = clientNames(state).find((n) => n.toLowerCase() === name.toLowerCase());
         if (existing) return { name: existing, id: '' };
+        const apart = ops.guardName(state, name, text(form, 'different') === 'on');
         const id = randomBytes(6).toString('hex');
-        state.folders.push({ id, name, color, party: false, logo: 0, byId: me.id, logoTry: Date.now() });
+        state.folders.push({ id, name, color, party: false, logo: 0, byId: me.id, logoTry: Date.now(), ...(apart.length ? { apart } : {}) });
         return { name, id };
       });
       raw.project = added.name;

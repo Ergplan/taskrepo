@@ -45,6 +45,7 @@ export type Task = {
   shout?: { note: string; byId: string; at: number }; // public praise for the work, given by an admin
   startedAt?: number; // set when someone marks it in progress
   repeat?: 'weekly' | 'monthly'; // closing it creates the next one
+  nextId?: string; // the task its closing opened, so reopening and closing it again does not open a second one
   checklist?: Step[];
   comments?: Comment[];
   tagIds?: string[]; // teammates tagged so they know who is doing it: they see it under Tagged me and hear about comments and closing
@@ -57,8 +58,9 @@ export type Step = { id: string; text: string; done: boolean };
 export type Comment = { id: string; byId: string; text: string; at: number };
 
 // A folder is a project or client name that tasks carry, plus how its tab looks. `logo` is the version of its uploaded image, 0 for none.
+// apart: ids of look-alike clients a person has confirmed are different clients, so the app stops asking.
 // logoTry: when a logo was last made for it automatically (a far-future value means never: someone removed it on purpose).
-export type Folder = { id: string; name: string; color: number; party: boolean; logo: number; byId?: string; logoTry?: number; madeLogo?: boolean };
+export type Folder = { id: string; name: string; color: number; party: boolean; logo: number; byId?: string; logoTry?: number; madeLogo?: boolean; apart?: string[] };
 
 export type Message = { id: string; taskId: string; fromId: string; toId: string; text: string; at: number; readAt: number };
 

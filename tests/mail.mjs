@@ -59,7 +59,8 @@ const ashaId = idOf('Asha Admin'), raviId = idOf('Ravi Member'), taraId = idOf('
 const taskId = async (who, title) => (await who.get(`/?q=${encodeURIComponent(title)}`)).html.match(/name="id" value="([0-9a-f]{12})"/)[1];
 
 // Assign
-for (const name of ['Haldiram', 'Haldiram Noida']) await asha.submit('/', 'Add client', { name, color: '0' });
+await asha.submit('/', 'Add client', { name: 'Haldiram', color: '0' });
+await asha.submit('/', 'Add client', { name: 'Haldiram Noida', color: '0', different: 'on' }); // looks like Haldiram, so it needs the "different client" tick
 r = await asha.submit('/', 'Assign task', { title: 'Prepare <b>BESS</b> quote', details: 'Use the 250 kW sheet.', assigneeId: raviId, priority: 'high', due: '2030-01-15', project: 'Haldiram' });
 got = await mails(1);
 const quote = await taskId(asha, 'BESS');

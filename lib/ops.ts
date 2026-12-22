@@ -4,6 +4,7 @@ import { change, dueState, type State, type Task, type TaskFile, type User } fro
 import { notify, taskMail, type Mail } from './mail';
 import { chatOn, clientKey, post } from './chat';
 import { getState } from './data';
+import { alikeMessage, lookalike } from './alike';
 
 // The task changes that both the app's buttons and a person's Claude make, with the same rules and emails.
 export class Refused extends Error {}
@@ -120,7 +121,8 @@ export async function closeTask(me: User, id: string, rawUpdate: string) {
     Object.assign(task, { status: 'closed', closedAt: Date.now(), closedById: me.id, update });
     const mails = tell(state.users, me, task, circle(task), `Closed: ${task.title}`, `${me.name} closed this task with an update.`, { label: 'Closing update', text: update });
     let next: Task | null = null;
-    if (task.repeat) {
+    // A repeating task opens its next one once: closed, reopened and closed again, the one already opened stands.
+    if (task.repeat && !(task.nextId && state.tasks.some((t) => t.id === task.nextId))) {
       const base = task.due || new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
       next = {
         ...structuredClone(task), id: newId(), status: 'open', createdAt: Date.now(), closedAt: 0, closedById: '', update: '', due: shift(base, task.repeat),
@@ -129,6 +131,8 @@ export async function closeTask(me: User, id: string, rawUpdate: string) {
       delete next.rating;
       delete next.shout;
       delete next.startedAt;
+      delete next.nextId;
+      task.nextId = next.id;
       state.tasks.push(next);
     }
     return { mails, next };
@@ -168,16 +172,26 @@ export async function editTask(me: User, id: string, patch: Record<string, unkno
   notify(mails);
 }
 
+// Before a client is added or renamed: a name that looks like an existing client ("Lumex Tech" beside "Lumax") is
+// refused unless the person has said it is a different client. Returns the look-alike folders' ids to remember as apart.
+export function guardName(state: State, name: string, different: boolean, own = ''): string[] {
+  const like = lookalike(name, clientNames(state).filter((n) => n !== own));
+  if (!like || like.same) return [];
+  if (!different) throw new Refused(alikeMessage(name, like.name));
+  return state.folders.filter((f) => f.name === like.name).map((f) => f.id);
+}
+
 // Adds a new client folder (or finds the one with that name). Returns its name and, when it is new, its id.
-export async function addClient(me: User, raw: string) {
+export async function addClient(me: User, raw: string, different = false) {
   const name = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
   if (name.length < 2) throw new Refused('Give the new client a name.');
   const color = [...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 6;
   return change((state) => {
     const existing = clientNames(state).find((n) => n.toLowerCase() === name.toLowerCase());
     if (existing) return { name: existing, id: '', color };
+    const apart = guardName(state, name, different);
     const id = newId();
-    state.folders.push({ id, name, color, party: false, logo: 0, byId: me.id, logoTry: Date.now() });
+    state.folders.push({ id, name, color, party: false, logo: 0, byId: me.id, logoTry: Date.now(), ...(apart.length ? { apart } : {}) });
     return { name, id, color };
   });
 }
@@ -272,7 +286,10 @@ export type Event = { at: number; byId: string; taskId: string; title: string; t
 export function activityOf(state: State, me: User, limit = 60): Event[] {
   const out: Event[] = [];
   for (const t of state.tasks) {
-    const mineToDo = t.assigneeId === me.id, mineGiven = t.createdById === me.id;
+    const mineToDo = t.assigneeId === me.id, mineGiven = t.createdById === me.id, tagged = !mineToDo && !mineGiven && !!t.tagIds?.includes(me.id);
+    // Someone tagged on a task hears what happens to it: comments, and its closing.
+    if (tagged && t.status === 'closed' && t.closedById !== me.id) out.push({ at: t.closedAt, byId: t.closedById, taskId: t.id, title: t.title, text: 'closed a task you are tagged on' });
+    if (tagged) for (const c of t.comments ?? []) if (c.byId !== me.id) out.push({ at: c.at, byId: c.byId, taskId: t.id, title: t.title, text: `commented on a task you are tagged on: ${c.text.length > 70 ? `${c.text.slice(0, 69)}…` : c.text}` });
     if (mineToDo && t.createdById !== me.id) out.push({ at: t.createdAt, byId: t.createdById, taskId: t.id, title: t.title, text: `assigned you a task${t.due ? `, ${dueState(t.due).label.toLowerCase()}` : ''}` });
     if (mineGiven && t.status === 'closed' && t.closedById !== me.id) out.push({ at: t.closedAt, byId: t.closedById, taskId: t.id, title: t.title, text: 'closed a task you assigned' });
     if (mineToDo && t.rating && t.rating.byId !== me.id && t.status === 'closed' && t.rating.at >= t.closedAt) out.push({ at: t.rating.at, byId: t.rating.byId, taskId: t.id, title: t.title, text: `rated your work ${t.rating.stars} out of 5` });

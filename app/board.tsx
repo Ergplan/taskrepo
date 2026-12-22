@@ -4,6 +4,7 @@ import { closuresOf, heatOf, teamHeatOf, type cheersOf, type Shelf, trackOf } fr
 import { shortDate, type Task } from '../lib/data';
 import { Cancel, Submit } from './client';
 import { createFolder, deleteClient, rateTask, saveFolder, shoutTask } from './more';
+import { NewName } from './pick';
 
 const swatches = ['Blue', 'Orange', 'Green', 'Violet', 'Pink', 'Teal'];
 
@@ -210,7 +211,7 @@ export function ShoutForm({ ids, now }: { ids: ReactNode; now?: { note: string }
   );
 }
 
-export function NewClient({ back }: { back: string }) {
+export function NewClient({ back, clients }: { back: string; clients: string[] }) {
   return (
     <details className="newclient">
       <summary className="btn sm">+ New client</summary>
@@ -218,7 +219,7 @@ export function NewClient({ back }: { back: string }) {
         <input type="hidden" name="back" value={back} />
         <label>
           Client name
-          <input name="name" required minLength={2} maxLength={60} placeholder="Haldiram, BRPL, internal" />
+          <NewName name="name" clients={clients} />
         </label>
         <label>
           Logo, optional: a PNG, JPG or WebP under 300 KB
@@ -242,7 +243,7 @@ export function NewClient({ back }: { back: string }) {
   );
 }
 
-export function FolderSettings({ folder, back, admin, label = 'Edit client' }: { folder: Shelf; back: string; admin: boolean; label?: string }) {
+export function FolderSettings({ folder, back, admin, label = 'Edit client', clients = [] }: { folder: Shelf; back: string; admin: boolean; label?: string; clients?: string[] }) {
   return (
     <details className="clientedit">
       <summary className="btn sm">{label}</summary>
@@ -251,7 +252,7 @@ export function FolderSettings({ folder, back, admin, label = 'Edit client' }: {
         <input type="hidden" name="back" value={back} />
         <label>
           Name
-          <input name="rename" maxLength={60} defaultValue={folder.name} />
+          <NewName name="rename" clients={clients} initial={folder.name} />
         </label>
         <label>
           Logo, a PNG, JPG or WebP under 300 KB

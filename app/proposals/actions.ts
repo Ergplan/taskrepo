@@ -26,7 +26,7 @@ export async function startProposal(form: FormData) {
   let client = text(form, 'project');
   let id = '';
   try {
-    if (client === NEW_CLIENT) client = (await ops.addClient(me, text(form, 'newClient'))).name;
+    if (client === NEW_CLIENT) client = (await ops.addClient(me, text(form, 'newClient'), text(form, 'different') === 'on')).name;
     const known = ops.clientNames(await getState());
     client = known.find((n) => n.toLowerCase() === client.toLowerCase()) ?? '';
     if (!client) throw new pr.Refused('Choose the client.');

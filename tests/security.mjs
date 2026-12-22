@@ -121,7 +121,7 @@ await assign(asha, { title: `Title ${evil}`, assigneeId: id('Ravi'), project: `C
 const xt = state().tasks.find((t) => t.title.startsWith('Title <script>'));
 await ravi.submit(`/?task=${xt.id}`, 'Post comment', { text: `Comment ${evil}` });
 await ravi.submit(`/?task=${xt.id}`, 'Send message', { toId: id('Asha'), text: `Message ${evil}` });
-await asha.submit('/', 'Add client', { name: `Co ${evil}`.slice(0, 60), color: '1' });
+await asha.submit('/', 'Add client', { name: `Co ${evil}`.slice(0, 60), color: '1', different: 'on' });
 await wait(1500);
 const pages = await Promise.all(['/?layout=list', '/?layout=board', `/?task=${xt.id}`, '/messages', '/activity', '/?view=closed'].map((p) => raw(asha, p)));
 const injected = pages.some((h) => /<script>alert\(1\)|<img src=x onerror/i.test(h));

@@ -7,7 +7,7 @@ import { NONE, PARTY } from '../lib/board';
 import { change, today } from '../lib/data';
 import { notify, taskMail } from '../lib/mail';
 import * as ops from '../lib/ops';
-import { repair } from '../lib/tidy';
+import { keepApart, repair } from '../lib/tidy';
 import { Refused } from '../lib/ops';
 import { readDoc, writeDoc } from '../lib/store';
 import { makeLogo } from '../lib/logos';
@@ -125,8 +125,9 @@ export async function createFolder(form: FormData) {
     const id = await change((state) => {
       const taken = state.folders.some((f) => f.name.toLowerCase() === name.toLowerCase()) || state.tasks.some((t) => t.project.toLowerCase() === name.toLowerCase());
       if (taken) throw new Stop(`There is already a client called ${name}.`);
+      const apart = ops.guardName(state, name, text(form, 'different') === 'on');
       const id = randomBytes(6).toString('hex');
-      state.folders.push({ id, name, color: colorOf(form), party: false, logo: 0, byId: me.id, ...(image ? {} : { logoTry: Date.now() }) });
+      state.folders.push({ id, name, color: colorOf(form), party: false, logo: 0, byId: me.id, ...(image ? {} : { logoTry: Date.now() }), ...(apart.length ? { apart } : {}) });
       return id;
     });
     if (image) await storeLogo(id, image);
@@ -168,6 +169,8 @@ export async function saveFolder(form: FormData) {
       if (rename && rename !== name) {
         if (rename.length < 2 || rename === NONE) throw new Stop('Give the client a name.');
         if (ops.clientNames(state).some((n) => n !== name && n.toLowerCase() === rename.toLowerCase())) throw new Stop(`There is already a client called ${rename}.`);
+        const apart = ops.guardName(state, rename, text(form, 'different') === 'on', name);
+        if (apart.length) folder.apart = [...new Set([...(folder.apart ?? []), ...apart])];
         for (const t of state.tasks) if (t.project === name) t.project = rename;
         folder.name = to = rename;
         done = `Renamed to ${rename}.`;
@@ -334,4 +337,11 @@ export async function tidyData(form: FormData) {
   const fixed = found.filter((f) => f.fixed).length, left = found.length - fixed;
   const done = !found.length ? 'Nothing to repair.' : `${fixed} ${fixed === 1 ? 'thing' : 'things'} repaired.${left ? ` ${left} still need a person to decide (listed below).` : ''}`;
   redirect(`/clients?done=${encodeURIComponent(done)}`);
+}
+
+export async function apartClients(form: FormData) {
+  const me = await requireUser();
+  if (me.role !== 'admin') redirect(`/clients?error=${encodeURIComponent('Only an admin can do that.')}`);
+  await keepApart(text(form, 'a'), text(form, 'b'));
+  redirect(`/clients?done=${encodeURIComponent('Noted: they are different clients.')}`);
 }

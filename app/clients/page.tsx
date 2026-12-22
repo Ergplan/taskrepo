@@ -7,7 +7,7 @@ import { DeleteClient, FolderSettings, Logo, NewClient } from '../board';
 import { clientNames } from '../../lib/ops';
 import { Notice, type Query } from '../ui';
 import { check } from '../../lib/tidy';
-import { tidyData } from '../more';
+import { apartClients, tidyData } from '../more';
 import { Submit } from '../client';
 import './clients.css';
 
@@ -49,13 +49,24 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
       </section>
       <Notice sp={sp} />
       <div className="toolbar">
-        <NewClient back="/clients" />
+        <NewClient back="/clients" clients={all} />
       </div>
       {issues.length > 0 && (
         <section className="glass datacheck">
           <h2>Data check: {issues.length} {issues.length === 1 ? 'thing' : 'things'} to look at</h2>
           <ul>
-            {issues.map((f, i) => <li key={i}>{f.problem}{f.fix && <> <b>Repair:</b> {f.fix}</>}</li>)}
+            {issues.map((f, i) => (
+              <li key={i}>
+                {f.problem}{f.fix && <> <b>Repair:</b> {f.fix}</>}
+                {f.pair && (
+                  <form action={apartClients} className="inline">
+                    <input type="hidden" name="a" value={f.pair[0]} />
+                    <input type="hidden" name="b" value={f.pair[1]} />
+                    <Submit className="btn ghost sm" busy="Saving…">They are different clients</Submit>
+                  </form>
+                )}
+              </li>
+            ))}
           </ul>
           {canFix && (
             <form action={tidyData}>
@@ -109,7 +120,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
                 </Link>
                 {(admin || state.folders.find((x) => x.name === f.key)?.byId === me.id) && (
                   <div className="clientacts">
-                    <FolderSettings folder={f} back="/clients" admin={admin} label="Edit" />
+                    <FolderSettings folder={f} back="/clients" admin={admin} label="Edit" clients={all} />
                     <DeleteClient folder={f} count={state.tasks.filter((t) => t.project === f.key).length} clients={all} admin={admin} back="/clients" />
                   </div>
                 )}

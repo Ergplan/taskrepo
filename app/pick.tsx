@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { lookalike } from '../lib/alike';
 
 export const NEW_CLIENT = '__new';
 
@@ -30,8 +31,43 @@ export function ClientPick({ clients, value }: { clients: string[]; value: strin
       {pick === NEW_CLIENT && (
         <label className="newclientname">
           New client&rsquo;s name
-          <input name="newClient" required minLength={2} maxLength={60} autoFocus placeholder="Haldiram, BRPL, internal" />
+          <NewName name="newClient" clients={clients} autoFocus onUse={(name) => {
+            if (select.current) select.current.value = name;
+            setPick(name);
+          }} />
         </label>
+      )}
+    </>
+  );
+}
+
+// The box for a new client's name (or a client's new name). While the person types, a name that looks like a client
+// that already exists is pointed out, and the form then needs a tick saying it really is a different client.
+export function NewName({ name, clients, initial = '', autoFocus, onUse }: { name: string; clients: string[]; initial?: string; autoFocus?: boolean; onUse?: (client: string) => void }) {
+  const box = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState(initial);
+  useEffect(() => {
+    const form = box.current?.form;
+    if (!form) return;
+    const reset = () => setTimeout(() => setText(box.current?.value ?? initial), 0);
+    form.addEventListener('reset', reset);
+    return () => form.removeEventListener('reset', reset);
+  }, [initial]);
+  const typed = text.replace(/\s+/g, ' ').trim();
+  const like = typed && typed !== initial ? lookalike(typed, clients.filter((c) => c !== initial)) : null;
+  return (
+    <>
+      <input ref={box} name={name} required minLength={2} maxLength={60} autoFocus={autoFocus} autoComplete="off" defaultValue={initial} placeholder="Haldiram, BRPL, internal" onInput={(e) => setText(e.currentTarget.value)} />
+      {like && (
+        <span className="alike" role="status">
+          <span>{like.same ? <><b>{like.name}</b> is already a client.</> : <>This looks like <b>{like.name}</b>, which is already a client.</>}</span>
+          {onUse ? <button type="button" className="btn sm" onClick={() => onUse(like.name)}>Use {like.name}</button> : <a className="btn sm" href={`/?project=${encodeURIComponent(like.name)}`}>Open {like.name}</a>}
+          {!like.same && (
+            <label className="tick">
+              <input type="checkbox" name="different" required /> No, this is a different client
+            </label>
+          )}
+        </span>
       )}
     </>
   );
