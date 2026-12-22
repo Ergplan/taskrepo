@@ -30,11 +30,11 @@ export const tools = [
   {
     name: 'create_task',
     title: 'Assign a task',
-    description: 'Create a task and assign it. Assignee is a teammate name or email; leave it out to assign to yourself. Client must be an existing client (see list_clients). Due is YYYY-MM-DD. The assignee gets an email. Tag is teammates (names or emails) to keep informed of who is doing it; they get an email too.',
+    description: 'Create a task and assign it. Assignee is a teammate name or email; leave it out to assign to yourself. Client is required and must be an existing client (see list_clients); if it is new, ask the person to add it in the app first. Due is YYYY-MM-DD. The assignee gets an email. Tag is teammates (names or emails) to keep informed of who is doing it; they get an email too.',
     inputSchema: {
       type: 'object',
       properties: { tag: { type: 'array', items: str, maxItems: 20 }, title: str, assignee: str, details: str, due: str, priority: { type: 'string', enum: ['high', 'normal', 'low'] }, client: str, repeat: { type: 'string', enum: ['weekly', 'monthly'] }, steps: { type: 'array', items: str, maxItems: 30 } },
-      required: ['title'],
+      required: ['title', 'client'],
     },
     annotations: write,
   },

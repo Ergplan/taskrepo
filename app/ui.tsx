@@ -62,12 +62,12 @@ export function TaskFields({ users, meId, task, project, clients }: { users: Use
         <input type="date" name="due" defaultValue={task?.due} />
       </label>
       {task ? (
-        // Editing: a plain list (drawn on the server, as each task on the board carries this form). Older tasks may
-        // have no client, so that stays possible here.
+        // Editing: a plain list (drawn on the server, as each task on the board carries this form). Every task needs a
+        // client, so an older task without one has to be given one when its details are saved.
         <label>
           Client
-          <select name="project" defaultValue={task.project}>
-            <option value="">No client</option>
+          <select name="project" defaultValue={task.project} required>
+            <option value="" disabled>Choose a client</option>
             {clients.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>

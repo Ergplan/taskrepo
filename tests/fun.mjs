@@ -37,9 +37,10 @@ check('L02 there is no look switch any more', !r.html.includes('aria-label="Look
 for (const name of ['Haldiram', 'BRPL']) await asha.submit('/', 'Add client', { name, color: '0' });
 await assign(asha, { title: 'Haldiram bill check', project: 'Haldiram', due: day(5) });
 await assign(asha, { title: 'BRPL note', project: 'BRPL', due: day(-2) });
-// New tasks need a client, but older ones without one still sit in General: clearing the client when editing makes one.
-await assign(asha, { title: 'Loose task' });
-await asha.submit(`/?task=${await taskId(asha, 'Loose task')}`, 'Save changes', { title: 'Loose task', details: '', assigneeId: raviId, priority: 'normal', due: '', project: '', repeat: '' });
+// Every task needs a client, but deleting a client can move its tasks to General (no client): that makes one here.
+await asha.submit('/', 'Add client', { name: 'Scratch', color: '0' });
+await assign(asha, { title: 'Loose task', project: 'Scratch' });
+await asha.submit('/?project=Scratch', 'Delete client', { name: 'Scratch', fate: 'general', sure: 'on' });
 await assign(asha, { title: 'Order the annual day cake', project: 'Celebrations', due: day(9) });
 r = await ravi.get('/?layout=board');
 const noteOf = (html, title) => html.slice(html.lastIndexOf('<li', html.indexOf(`>${title}</a>`)), html.indexOf('</li>', html.indexOf(`>${title}</a>`)));

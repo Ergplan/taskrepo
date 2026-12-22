@@ -67,7 +67,10 @@ export async function makeLogo(id: string, name: string, color: number, force = 
 // Called after a page is sent: gives up to two clients without a logo one, at most one try a day each.
 export async function fillLogos(state?: State) {
   const s = state ?? (await getState());
-  const names = new Set([...s.folders.map((f) => f.name), ...s.tasks.map((t) => t.project).filter(Boolean)]);
+  // A name on tasks that is a folder's name in other capitals or spacing is that folder, not a new client.
+  const key = (n: string) => n.replace(/\s+/g, ' ').trim().toLowerCase();
+  const folderKeys = new Set(s.folders.map((f) => key(f.name)));
+  const names = new Set([...s.folders.map((f) => f.name), ...s.tasks.map((t) => t.project).filter((p) => p && !folderKeys.has(key(p)))]);
   const wanted = [...names].filter((name) => name !== PARTY).filter((name) => {
     const f = s.folders.find((x) => x.name === name);
     return !f || (!f.logo && !f.party && (!f.logoTry || f.logoTry < Date.now() - 864e5));

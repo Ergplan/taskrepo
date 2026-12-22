@@ -208,7 +208,7 @@ export async function createTask(form: FormData) {
       const name = text(form, 'newClient').replace(/\s+/g, ' ').slice(0, 60);
       if (name.length < 2 || name === NONE) throw new Stop('Give the new client a name.');
       // The rest of the form is checked first, so a client is never added for a task that is then refused.
-      checkFields({ ...raw, project: '' }, await getState());
+      checkFields({ ...raw, project: '' }, await getState(), '', false);
       const color = [...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 6;
       const added = await change((state) => {
         const existing = clientNames(state).find((n) => n.toLowerCase() === name.toLowerCase());

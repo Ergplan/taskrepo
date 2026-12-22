@@ -26,3 +26,7 @@ html[data-theme='glass'] .cc-people .avatar { display: inline-grid; place-items:
 .clientacts details[open] > form { margin-top: 8px; }
 .clientdelete .moveto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .clientdelete .moveto select { width: auto; min-width: 160px; }
+
+.datacheck { padding: 18px 22px; margin: 14px 0; border-left: 4px solid #f08a3c; }
+.datacheck h2 { font-size: 17px; margin: 0 0 8px; }
+.datacheck ul { margin: 0 0 12px; padding-left: 18px; font-size: 14px; line-height: 1.5; }

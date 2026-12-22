@@ -7,6 +7,7 @@ import { NONE, PARTY } from '../lib/board';
 import { change, today } from '../lib/data';
 import { notify, taskMail } from '../lib/mail';
 import * as ops from '../lib/ops';
+import { repair } from '../lib/tidy';
 import { Refused } from '../lib/ops';
 import { readDoc, writeDoc } from '../lib/store';
 import { makeLogo } from '../lib/logos';
@@ -166,7 +167,7 @@ export async function saveFolder(form: FormData) {
       if (text(form, 'make') === 'on') wish.remake = { id: folder.id, name: folder.name, color: folder.color };
       if (rename && rename !== name) {
         if (rename.length < 2 || rename === NONE) throw new Stop('Give the client a name.');
-        if (state.folders.some((f) => f !== folder && f.name.toLowerCase() === rename.toLowerCase())) throw new Stop(`There is already a client called ${rename}.`);
+        if (ops.clientNames(state).some((n) => n !== name && n.toLowerCase() === rename.toLowerCase())) throw new Stop(`There is already a client called ${rename}.`);
         for (const t of state.tasks) if (t.project === name) t.project = rename;
         folder.name = to = rename;
         done = `Renamed to ${rename}.`;
@@ -322,4 +323,15 @@ export async function allowClaude(form: FormData) {
   if (text(form, 'deny')) back.searchParams.set('error', 'access_denied');
   else back.searchParams.set('code', issueCode(me, clientId, redirectUri, text(form, 'code_challenge')));
   redirect(back.toString());
+}
+
+// An admin repairs the client mix-ups the data check found (same client spelled two ways, tasks without a folder).
+export async function tidyData(form: FormData) {
+  const me = await requireUser();
+  if (me.role !== 'admin') redirect(`/clients?error=${encodeURIComponent('Only an admin can repair the data.')}`);
+  void form;
+  const found = await repair();
+  const fixed = found.filter((f) => f.fixed).length, left = found.length - fixed;
+  const done = !found.length ? 'Nothing to repair.' : `${fixed} ${fixed === 1 ? 'thing' : 'things'} repaired.${left ? ` ${left} still need a person to decide (listed below).` : ''}`;
+  redirect(`/clients?done=${encodeURIComponent(done)}`);
 }

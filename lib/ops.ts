@@ -25,8 +25,15 @@ function find(state: State, id: string) {
 }
 
 // The clients a task can belong to: the client folders, plus any name tasks already carry. New ones are added with + New client.
-export const clientNames = (state: State) =>
-  [...new Set([PARTY, ...state.folders.map((f) => f.name), ...state.tasks.map((t) => t.project).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
+// Names that differ only in capitals or spaces are one client: the folder's spelling wins.
+export const clientNames = (state: State) => {
+  const seen = new Map<string, string>();
+  for (const n of [PARTY, ...state.folders.map((f) => f.name), ...state.tasks.map((t) => t.project).filter(Boolean)]) {
+    const k = n.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!seen.has(k)) seen.set(k, n);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+};
 
 export type Fields = { title: string; details: string; assigneeId: string; priority: Task['priority']; due: string; project: string; repeat?: Task['repeat']; tagIds?: string[] };
 
@@ -49,7 +56,7 @@ const tagMails = (users: User[], me: User, task: Task, ids: string[]) => {
 
 // Checks what a person typed for a task. `keep` is the current assignee when editing: they may stay even if deactivated since.
 // The client must be one that exists, so a typo never makes a new client.
-export function checkFields(raw: Record<string, unknown>, state: State, keep = ''): Fields {
+export function checkFields(raw: Record<string, unknown>, state: State, keep = '', needClient = true): Fields {
   const users = state.users;
   const title = clean(raw.title, 200);
   if (title.length < 3) throw new Refused('Give the task a title.');
@@ -58,8 +65,9 @@ export function checkFields(raw: Record<string, unknown>, state: State, keep = '
   const wanted = clean(raw.priority, 10);
   const due = clean(raw.due, 10);
   const repeat = clean(raw.repeat, 10);
-  const named = clean(raw.project, 60);
-  const project = named ? clientNames(state).find((n) => n.toLowerCase() === named.toLowerCase()) : '';
+  const named = clean(raw.project, 60).replace(/\s+/g, ' ');
+  const project = named ? clientNames(state).find((n) => n.replace(/\s+/g, ' ').trim().toLowerCase() === named.toLowerCase()) : '';
+  if (!named && needClient) throw new Refused('Choose the client for this task.');
   if (named && !project) throw new Refused(`"${named}" is not a client yet. Choose one from the list, or add it first with + New client.`);
   return {
     title,
@@ -139,7 +147,9 @@ export async function editTask(me: User, id: string, patch: Record<string, unkno
     const before = { ...task };
     const given = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null && v !== undefined));
     const merged = { title: task.title, details: task.details, assigneeId: task.assigneeId, priority: task.priority, due: task.due, project: task.project, repeat: task.repeat ?? '', ...given };
-    const { tagIds: _ignored, ...fields } = checkFields(merged, state, task.assigneeId);
+    // A task needs a client; an old one without one may keep that until someone sets its client.
+    const needClient = !!before.project || given.project !== undefined;
+    const { tagIds: _ignored, ...fields } = checkFields(merged, state, task.assigneeId, needClient);
     Object.assign(task, fields);
     if (!task.repeat) delete task.repeat;
     // Whoever the task moves to is no longer just tagged on it.

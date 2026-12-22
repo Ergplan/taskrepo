@@ -6,6 +6,9 @@ import { getState, today } from '../../lib/data';
 import { DeleteClient, FolderSettings, Logo, NewClient } from '../board';
 import { clientNames } from '../../lib/ops';
 import { Notice, type Query } from '../ui';
+import { check } from '../../lib/tidy';
+import { tidyData } from '../more';
+import { Submit } from '../client';
 import './clients.css';
 
 // Every client in one place: its folder with what is open, overdue and due this week, who is on it,
@@ -33,6 +36,9 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
   const totalOpen = shelf.reduce((n, f) => n + f.open, 0);
   const all = clientNames(state);
   const admin = me.role === 'admin';
+  // Admins see the data check: clients spelled two ways, tasks naming a client with no folder, tasks without a client.
+  const issues = admin ? check(structuredClone(state), false).found : [];
+  const canFix = issues.some((f) => f.fix);
   return (
     <>
       <section className="top">
@@ -45,6 +51,19 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
       <div className="toolbar">
         <NewClient back="/clients" />
       </div>
+      {issues.length > 0 && (
+        <section className="glass datacheck">
+          <h2>Data check: {issues.length} {issues.length === 1 ? 'thing' : 'things'} to look at</h2>
+          <ul>
+            {issues.map((f, i) => <li key={i}>{f.problem}{f.fix && <> <b>Repair:</b> {f.fix}</>}</li>)}
+          </ul>
+          {canFix && (
+            <form action={tidyData}>
+              <Submit busy="Repairing…">Repair these</Submit>
+            </form>
+          )}
+        </section>
+      )}
       {shelf.length === 0 ? (
         <p className="glass empty">No clients yet. Add the first with + New client.</p>
       ) : (
