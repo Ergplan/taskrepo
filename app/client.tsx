@@ -25,6 +25,18 @@ export function KeepPlace({ stamp }: { stamp: number }) {
     document.addEventListener('toggle', opened, true);
     return () => document.removeEventListener('toggle', opened, true);
   }, []);
+  // Browsers refill forms by position when a page is shown again (back, forward, restored tab). Every task card carries
+  // its own Change details form, so a refilled value can belong to another task, and saving would move the task to the
+  // wrong person or client. Each time a page is shown, its forms go back to what the server sent.
+  useEffect(() => {
+    const fresh = () => document.querySelectorAll('form').forEach((form) => {
+      if (form.getAttribute('method')?.toLowerCase() !== 'get' && !form.contains(document.activeElement)) form.reset();
+    });
+    fresh();
+    const shown = (event: PageTransitionEvent) => { if (event.persisted) fresh(); };
+    addEventListener('pageshow', shown);
+    return () => removeEventListener('pageshow', shown);
+  }, []);
   useEffect(() => {
     const remember = (event: Event) => {
       const hit = event.target as HTMLElement;

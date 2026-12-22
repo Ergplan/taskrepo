@@ -151,7 +151,7 @@ export function TaskCard({ t, me, users, back, party, clients, canAsk, helper, n
         {isOpen && canEdit && (
           <details name={`act-${t.id}`} open={edit || undefined}>
             <summary className="btn sm">Change details</summary>
-            <form action={editTask} className="grid">
+            <form action={editTask} className="grid" autoComplete="off">
               {ids}
               <TaskFields users={users} meId={me.id} task={t} clients={clients} />
               <div className="formacts">
@@ -170,7 +170,7 @@ export function TaskCard({ t, me, users, back, party, clients, canAsk, helper, n
         {isOpen && canAct && (
           <details name={`act-${t.id}`}>
             <summary className="btn ghost sm">{tagged.length ? `Tagged (${tagged.length})` : 'Tag teammates'}</summary>
-            <form action={tagTask} className="grid">
+            <form action={tagTask} className="grid" autoComplete="off">
               {ids}
               <TagPick users={users} meId={me.id} now={tagged} skip={t.assigneeId} />
               <div className="formacts">

@@ -181,7 +181,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
       <div className="toolbar">
         <details key={tasks.length}>
           <summary className="btn primary">Assign a task{named ? ` in ${folder.name}` : ''}</summary>
-          <form action={createTask} className="grid">
+          <form action={createTask} className="grid" autoComplete="off">
             <input type="hidden" name="back" value={back} />
             <TaskFields users={users} meId={me.id} project={named ? folder.name : ''} clients={clientList} />
             <div className="formacts">

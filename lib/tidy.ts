@@ -31,14 +31,15 @@ export function check(state: State, fix: boolean) {
   }
 
   // 2. Two folders whose names differ only in capitals: keep one (the one a person added over one the app made for
-  // its logo, then one with an uploaded logo, then the one with more tasks, then the older), move the other's tasks
-  // to it, and remove the other.
+  // its logo, then one with an uploaded logo, then the spelling with capitals, then the one with more tasks, then the
+  // older), move the other's tasks to it, and remove the other.
   const groups = new Map<string, typeof state.folders>();
   for (const f of state.folders) groups.set(low(f.name), [...(groups.get(low(f.name)) ?? []), f]);
   for (const same of groups.values()) {
     if (same.length < 2) continue;
-    const byPerson = (f: (typeof same)[number]) => Number(!!f.byId), uploaded = (f: (typeof same)[number]) => Number(!!f.logo && !f.madeLogo);
-    const keep = [...same].sort((a, b) => byPerson(b) - byPerson(a) || uploaded(b) - uploaded(a) || count(b.name) - count(a.name) || state.folders.indexOf(a) - state.folders.indexOf(b))[0];
+    type F = (typeof same)[number];
+    const byPerson = (f: F) => Number(!!f.byId), uploaded = (f: F) => Number(!!f.logo && !f.madeLogo), capital = (f: F) => Number(/^\p{Lu}/u.test(f.name));
+    const keep = [...same].sort((a, b) => byPerson(b) - byPerson(a) || uploaded(b) - uploaded(a) || capital(b) - capital(a) || count(b.name) - count(a.name) || state.folders.indexOf(a) - state.folders.indexOf(b))[0];
     for (const other of same.filter((f) => f !== keep)) {
       note('twin', `"${other.name}" and "${keep.name}" are the same client.`, `${count(other.name)} task(s) moved to "${keep.name}"; "${other.name}" removed.`);
       if (fix) {

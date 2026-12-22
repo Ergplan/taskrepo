@@ -112,7 +112,7 @@ export default async function Haldiram({ searchParams }: { searchParams: Promise
             {showList && (
               <details className="hxnew">
                 <summary className="btn accent">New task</summary>
-                <form action={act.addTask} className="hxform">
+                <form action={act.addTask} className="hxform" autoComplete="off">
                   <input type="hidden" name="back" value={back} />
                   <TaskFields snap={snap} people={people} />
                   <label className="wide">
@@ -554,7 +554,7 @@ function TaskPanel({ t, info, snap, people, me, back, close, name }: { t: HxTask
       <div className="acts">
         <details>
           <summary className="btn sm">Edit task</summary>
-          <form action={act.editTask} className="hxform">
+          <form action={act.editTask} className="hxform" autoComplete="off">
             {ids}
             <TaskFields snap={snap} people={people} t={t} />
             <div className="formacts"><Submit>Save changes</Submit><Cancel /></div>

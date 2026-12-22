@@ -42,7 +42,7 @@ export function TaskFields({ users, meId, task, project, clients }: { users: Use
       </label>
       <label>
         For
-        <select name="assigneeId" required defaultValue={task?.assigneeId ?? ''}>
+        <select name="assigneeId" autoComplete="off" required defaultValue={task?.assigneeId ?? ''}>
           <option value="" disabled>Choose a person</option>
           {users.filter((u) => u.active || u.id === task?.assigneeId).map((u) => (
             <option key={u.id} value={u.id}>{u.name}{u.id === meId ? ' (me)' : ''}{u.active ? '' : ' (deactivated)'}</option>
@@ -51,7 +51,7 @@ export function TaskFields({ users, meId, task, project, clients }: { users: Use
       </label>
       <label>
         Priority
-        <select name="priority" defaultValue={task?.priority ?? 'normal'}>
+        <select name="priority" autoComplete="off" defaultValue={task?.priority ?? 'normal'}>
           <option value="high">High</option>
           <option value="normal">Normal</option>
           <option value="low">Low</option>
@@ -59,14 +59,14 @@ export function TaskFields({ users, meId, task, project, clients }: { users: Use
       </label>
       <label>
         Due date
-        <input type="date" name="due" defaultValue={task?.due} />
+        <input type="date" name="due" autoComplete="off" defaultValue={task?.due} />
       </label>
       {task ? (
         // Editing: a plain list (drawn on the server, as each task on the board carries this form). Every task needs a
         // client, so an older task without one has to be given one when its details are saved.
         <label>
           Client
-          <select name="project" defaultValue={task.project} required>
+          <select name="project" autoComplete="off" defaultValue={task.project} required>
             <option value="" disabled>Choose a client</option>
             {clients.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
@@ -77,7 +77,7 @@ export function TaskFields({ users, meId, task, project, clients }: { users: Use
       )}
       <label>
         Repeats
-        <select name="repeat" defaultValue={task?.repeat ?? ''}>
+        <select name="repeat" autoComplete="off" defaultValue={task?.repeat ?? ''}>
           <option value="">Does not repeat</option>
           <option value="weekly">Every week</option>
           <option value="monthly">Every month</option>
@@ -102,7 +102,7 @@ export function TagPick({ users, meId, now = [], skip = '' }: { users: User[]; m
       <legend>Tag teammates, optional: they are told who is doing it</legend>
       {people.map((u) => (
         <label key={u.id} className="tagbox">
-          <input type="checkbox" name="tagIds" value={u.id} defaultChecked={now.includes(u.id)} />
+          <input type="checkbox" name="tagIds" autoComplete="off" value={u.id} defaultChecked={now.includes(u.id)} />
           <span>{u.name}{u.id === meId ? ' (me)' : ''}</span>
         </label>
       ))}
