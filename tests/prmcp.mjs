@@ -114,4 +114,49 @@ const word = await fetch(base + `/api/proposals/${v2}/docx`, { headers: { cookie
 check('P25 the Word file of a proposal made through Claude downloads', word.status === 200 && (await word.arrayBuffer()).byteLength > 5000, String(word.status));
 const page2 = await asha.get(`/proposals/${v2}`);
 check('P26 and it opens in the app for the team', page2.status === 200 && page2.html.includes('Noida plants'));
+
+// ---- kinds of proposal: retainer, trading on a share of savings, RE100 by milestones
+const fsx = await import('node:fs'); const libFile = `${process.env.DATA_DIR}/proposals-lib.json`;
+x = await tool('proposal_templates', {});
+check('T01 the templates list the three kinds of proposal with what each needs', ['- retainer: Retainer.', '- trading: Power trading on a share of savings.', '- re100: RE100 consultancy, by milestones.', 'Needs from the person:'].every((t) => x.text.includes(t)) && x.text.includes('Retainers:') && x.text.includes('Energy advisory retainer'));
+x = await tool('create_proposal', { client: 'Moon Beverages', letterhead: 'jouleWise', type: 'retainer' });
+check('T02 a retainer asks which retainer, naming the choices', x.err && x.text.includes('Say which retainer') && x.text.includes('Regulatory retainer'), x.text);
+x = await tool('create_proposal', { client: 'Moon Beverages', letterhead: 'jouleWise', type: 'retainer', blocks: ['Energy advisory retainer'], to_address: 'Dasna, Ghaziabad 201015' });
+check('T03 a retainer proposal carries the monthly fee for 12 months and its activities, and passes the checks', !x.err && x.text.includes('Kind: Retainer') && /12 × Rs 1,50,000/.test(x.text) && x.text.includes('Bills and tariff, every month') && x.text.includes('Checks: no errors.'), x.text.split('Fees (standard')[1]?.slice(0, 200) + x.text.split('Checks:')[1]?.slice(0, 200));
+check('T04 {client} in the standard wording is filled with the client\'s name', x.text.includes('that affect Moon Beverages') && !x.text.includes('{client}'));
+const rid = (x.text.match(/\(id ([0-9a-f]+)\)/) ?? [])[1];
+x = await tool('change_blocks', { proposal: rid, add: ['PPA due diligence'], remove: ['1'] });
+check('T05 a retainer proposal left without a monthly fee fails its check', x.text.includes('ERROR A retainer needs a fee charged per month'), x.text.split('Checks:')[1]?.slice(0, 200));
+x = await tool('create_proposal', { client: 'Haldiram', letterhead: 'jouleWise', type: 'trading', to_address: 'C-31, Sector 62, Noida 201301' });
+check('T06 a trading proposal starts from its three standard blocks with the share-of-savings fee', !x.err && x.text.includes('Kind: Power trading on a share of savings') && ['Block 1: IEX approvals', 'Block 2: ABT metering and data loggers', 'Block 3: Algo trading on IEX'].every((b) => x.text.includes(b)) && /Share of savings/.test(x.text) && x.text.includes('Checks: no errors.'), x.text.split('Checks:')[1]?.slice(0, 300));
+const tidp = (x.text.match(/\(id ([0-9a-f]+)\)/) ?? [])[1];
+x = await tool('change_blocks', { proposal: tidp, remove: ['Algo trading on IEX'] });
+check('T07 without the share-of-savings block it fails its check', x.text.includes('ERROR A trading proposal on this model needs the share-of-savings fee'));
+x = await tool('create_proposal', { client: 'SAEL', letterhead: 'jouleWise', type: 're100', to_address: 'New Delhi 110001' });
+check('T08 an RE100 proposal starts from its four stages, each paid on milestones that add up to 100%', !x.err && x.text.includes('Kind: RE100 consultancy, by milestones') && x.text.includes('Block 4: Open access approvals to power flow') && x.text.includes('Payment:') && x.text.includes('Checks: no errors.'), x.text.split('Checks:')[1]?.slice(0, 300));
+{
+  const all = JSON.parse(fsx.readFileSync(`${process.env.DATA_DIR}/proposals.json`, 'utf8'));
+  const p = all.list.find((q) => q.type === 're100'); p.items[1].payment = ['With purchase order / on submission: 50% / 40%'];
+  fsx.writeFileSync(`${process.env.DATA_DIR}/proposals.json`, JSON.stringify(all));
+  x = await tool('get_proposal', { proposal: p.id });
+  check('T09 milestones that do not add up to 100% are caught', x.text.includes('the payment milestones add up to 90%, not 100%'), x.text.split('Checks:')[1]?.slice(0, 200));
+}
+x = await tool('create_proposal', { client: 'SAEL', letterhead: 'jouleWise', type: 'made-up' });
+check('T10 an unknown kind is refused', x.err && x.text.includes('The kinds of proposal are'), x.text);
+// A library saved before the retainers existed gets them once; one an admin then deletes stays deleted.
+{
+  const lib = JSON.parse(fsx.readFileSync(libFile, 'utf8'));
+  lib.blocks = lib.blocks.filter((b) => b.area !== 'Retainers'); delete lib.packs;
+  fsx.writeFileSync(libFile, JSON.stringify(lib));
+  x = await tool('proposal_templates', {});
+  const after = JSON.parse(fsx.readFileSync(libFile, 'utf8'));
+  check('T11 an older library is given the three retainers once', after.blocks.filter((b) => b.area === 'Retainers').length === 3 && after.packs?.includes('retainers-1') && x.text.includes('Energy management retainer'));
+  after.blocks = after.blocks.filter((b) => b.title !== 'Regulatory retainer');
+  fsx.writeFileSync(libFile, JSON.stringify(after));
+  x = await tool('proposal_templates', {});
+  check('T12 a retainer an admin deletes afterwards is not put back', !x.text.includes('Regulatory retainer') && x.text.includes('Energy advisory retainer'));
+}
+const newPage = await asha.get('/proposals/new?type=trading');
+const tickedIds = [...newPage.html.matchAll(/<input type="checkbox" name="block" checked="" value="([^"]+)"|<input type="checkbox" name="block" value="([^"]+)" checked=""/g)].length;
+check('T13 the New proposal page offers the three kinds, and choosing one pre-ticks its blocks', ['Retainer', 'Power trading on a share of savings', 'RE100 consultancy, by milestones', 'Build it from blocks', 'Have these ready'].every((t) => newPage.html.includes(t)) && tickedIds === 3, `ticked ${tickedIds}`);
 done();

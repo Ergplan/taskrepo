@@ -30,7 +30,7 @@ with sync_playwright() as p:
 
     # New proposal
     pg.click('text=New proposal'); pg.wait_for_url('**/proposals/new')
-    check('P03 four areas of blocks to tick, with the starter blocks', pg.locator('.pr-area legend').all_inner_texts() == ['Open access & IEX trading', 'Solar & BESS', 'Energy audit & heat', 'Advisory & ESG'] and pg.locator('.pr-tick').count() >= 20, pg.locator('.pr-area legend').all_inner_texts())
+    check('P03 five areas of blocks to tick (retainers included), with the starter blocks', pg.locator('.pr-area legend').all_inner_texts() == ['Open access & IEX trading', 'Solar & BESS', 'Energy audit & heat', 'Advisory & ESG', 'Retainers'] and pg.locator('.pr-tick').count() >= 20, pg.locator('.pr-area legend').all_inner_texts())
     check('P04 both letterheads to choose from', pg.locator('.pr-radio').all_inner_texts() == ['JouleWise Advisory Services Pvt. Ltd.', 'Aayuda Energy Ventures LLP'], pg.locator('.pr-radio').all_inner_texts())
     pg.click('button:has-text("Make the proposal")')
     check('P05 a client is required', pg.url.endswith('/proposals/new') and pg.locator('select[name=project]').evaluate('e => !e.validity.valid'))

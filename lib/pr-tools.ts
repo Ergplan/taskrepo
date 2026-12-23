@@ -4,6 +4,7 @@ import * as ops from './ops';
 import * as pr from './proposals';
 import type { Block, Fee, Item, Proposal } from './proposals';
 import { read, str, write } from './tools';
+import { TYPES, typeErrors, typeOf } from './pr-types';
 
 // Proposals for a person's Claude (through /mcp). The rules the team asked for are built into the tools, not left to
 // the model: a proposal is made only from the standard blocks and letterheads; fees and payment terms always come
@@ -17,7 +18,7 @@ export const prTools = [
   {
     name: 'proposal_templates',
     title: 'Proposal templates',
-    description: 'The standard material every proposal is built from: the letterheads, and the standard scope blocks by area with their standard fees. Give block (an id or exact title) to read one block\'s full standard wording. Call this before create_proposal.',
+    description: 'The standard material every proposal is built from: the kinds of proposal (retainer, power trading on a share of savings, RE100 consultancy by milestones) with what each needs from the person, the letterheads, and the standard scope blocks by area with their standard fees. Give block (an id or exact title) to read one block\'s full standard wording. Call this before create_proposal.',
     inputSchema: { type: 'object', properties: { block: str } },
     annotations: read,
   },
@@ -44,10 +45,11 @@ export const prTools = [
       properties: {
         client: { type: 'string', description: 'An existing client (see list_clients). A new client is added in the app first.' },
         letterhead: { type: 'string', description: 'Letterhead id or name from proposal_templates.' },
-        blocks: { ...list, description: 'Standard block ids or exact titles, in the order they should appear.' },
+        type: { type: 'string', enum: TYPES.map((t) => t.id), description: 'The kind of proposal, when it is one of the standard kinds. It sets the covering text and, when blocks is left out, the standard blocks it starts from. Ask the person for everything the type lists under "needs" before drafting.' },
+        blocks: { ...list, description: 'Standard block ids or exact titles, in the order they should appear. May be left out when type is given (except for a retainer, where the person says which retainer).' },
         to_name: str, to_address: str, salutation: str, title: str, summary: str, intro: str, background: str,
       },
-      required: ['client', 'letterhead', 'blocks'],
+      required: ['client', 'letterhead'],
     },
     annotations: write,
   },
@@ -133,6 +135,8 @@ export async function checks(p: Proposal) {
   const state = await getState();
   const library = await pr.blocks();
   if (!p.items.length) errors.push('No scope blocks: add at least one with change_blocks.');
+  const type = typeOf(p.type);
+  if (type && p.items.length) errors.push(...typeErrors(type, p.items));
   if (!p.toName.trim()) errors.push('No addressee name.');
   if (!p.toAddress.trim()) errors.push('No addressee address (to_address).');
   if (!p.intro.trim()) errors.push('The opening paragraph (intro) is empty.');
@@ -174,6 +178,7 @@ async function show(p: Proposal) {
   const nums = pr.feeNumbers(p.items);
   return [
     `Proposal ${p.ref}, version ${p.version} (id ${p.id}): ${p.status}`,
+    ...(typeOf(p.type) ? [`Kind: ${typeOf(p.type)!.name}`] : []),
     `Client: ${p.client}. Letterhead: ${issuer?.legal ?? 'unknown'}. Dated ${shortDate(p.date)}, valid ${p.validity} days.`,
     `To: ${p.toName || '(no name)'}${p.toAddress ? `, ${p.toAddress.replace(/\n/g, ', ')}` : ' (no address)'}`,
     `Title: ${p.title}${p.titleTail ? ` ${p.titleTail}` : ''}`,
@@ -218,7 +223,9 @@ export async function callPr(me: User, name: string, args: Record<string, unknow
       }
       const areas = [...new Set(all.map((b) => b.area))];
       return [
-        'Letterheads:',
+        'Kinds of proposal (give the id as type in create_proposal):',
+        ...TYPES.map((t) => `- ${t.id}: ${t.name}. ${t.line} Starts from: ${t.blocks.join(', ') || `one or more of the ${t.area} blocks, as the person chooses`}. Needs from the person: ${t.asks.join('; ')}.`),
+        '\nLetterheads:',
         ...heads.map((h) => `- ${h.short} (id ${h.id}): ${h.legal}`),
         '\nStandard blocks:',
         ...areas.flatMap((a) => [`${a}:`, ...all.filter((b) => b.area === a).map((b) => `- [${b.id}] ${b.title}${b.timing ? ` (${b.timing})` : ''}. Fees: ${b.fees.map(feeLine).join('; ') || 'none set'}`)]),
@@ -242,9 +249,12 @@ export async function callPr(me: User, name: string, args: Record<string, unknow
       const head = heads.find((h) => h.id === want) ?? heads.find((h) => same(h.short, want) || same(h.legal, want)) ?? (want.length >= 4 ? heads.filter((h) => `${h.short} ${h.legal}`.toLowerCase().includes(want)) : []).find((_, i, a) => a.length === 1);
       if (!head) throw new ops.Refused(`Say which letterhead: ${heads.map((h) => h.short).join(' or ')}.`);
       const all = await pr.blocks();
-      const wanted = (Array.isArray(args.blocks) ? args.blocks : []).map((b) => blockFrom(all, b));
-      if (!wanted.length) throw new ops.Refused('Choose at least one standard block (see proposal_templates).');
-      let p = await pr.createProposal(me, client, head.id, today(), wanted.map((b) => b.id));
+      const type = args.type ? typeOf(args.type) : null;
+      if (args.type && !type) throw new ops.Refused(`The kinds of proposal are: ${TYPES.map((t) => t.id).join(', ')}.`);
+      const asked = Array.isArray(args.blocks) && args.blocks.length ? args.blocks : type?.blocks ?? [];
+      const wanted = asked.map((b) => blockFrom(all, b));
+      if (!wanted.length) throw new ops.Refused(type?.area ? `Say which ${type.name.toLowerCase()}: ${all.filter((b) => b.area === type.area).map((b) => b.title).join(', ')}. Ask the person if they have not said.` : 'Choose at least one standard block (see proposal_templates).');
+      let p = await pr.createProposal(me, client, head.id, today(), wanted.map((b) => b.id), type?.id ?? '');
       // createProposal keeps the library's order; the person's order is the one asked for.
       const order = wanted.map((b) => b.id);
       const items = [...p.items].sort((a, b) => order.indexOf(a.blockId) - order.indexOf(b.blockId));

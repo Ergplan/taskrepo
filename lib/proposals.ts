@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { chatOn, sql } from './chat';
 import type { User } from './data';
-import { AREAS, seedBlocks, seedIssuers } from './pr-seed';
+import { AREAS, PACKS, seedBlocks, seedIssuers } from './pr-seed';
+import { typeOf } from './pr-types';
 import { Conflict, readDoc, writeDoc } from './store';
 
 // Proposals: a library of standard scope blocks, a letterhead per company that issues proposals, and the
@@ -65,6 +66,7 @@ export type Proposal = {
   date: string;
   toName: string;
   toAddress: string;
+  type?: string; // the kind of proposal it was started as (see pr-types): retainer, trading, re100
   kind: string; // e.g. Techno-commercial proposal
   title: string;
   titleTail: string; // second half of the title, in the accent colour
@@ -95,7 +97,7 @@ const num = (v: unknown, max = 1e12) => {
 const lines = (v: unknown, max = 40, each = 1200) =>
   (Array.isArray(v) ? v : String(v ?? '').split('\n')).map((s) => str(s, each)).filter(Boolean).slice(0, max);
 
-type Lib = { issuers: Issuer[]; blocks: Block[]; counters: Record<string, number>; touched: boolean; imported: boolean };
+type Lib = { issuers: Issuer[]; blocks: Block[]; counters: Record<string, number>; touched: boolean; imported: boolean; packs?: string[] };
 type All = { list: Proposal[] };
 const LIB = 'proposals-lib';
 const ALL = 'proposals';
@@ -105,7 +107,24 @@ const seedLib = (): Lib => ({
   counters: {},
   touched: false,
   imported: false,
+  packs: Object.keys(PACKS),
 });
+
+// Standard blocks added to the app after a team's library was first saved (the retainers) are put into that library
+// once, by pack name. A block the team already has under the same title is left alone.
+async function topUp(have: Lib): Promise<Lib | null> {
+  const missing = Object.keys(PACKS).filter((k) => !have.packs?.includes(k));
+  if (!missing.length) return null;
+  await edit<Lib, void>(LIB, seedLib, (l) => {
+    for (const k of missing) {
+      if (l.packs?.includes(k)) continue;
+      let sort = Math.max(0, ...l.blocks.map((b) => b.sort));
+      for (const b of PACKS[k as keyof typeof PACKS]) if (!l.blocks.some((x) => x.title.toLowerCase() === b.title.toLowerCase())) l.blocks.push({ ...structuredClone(b), id: newId(), sort: (sort += 10) });
+      l.packs = [...(l.packs ?? []), k];
+    }
+  });
+  return (await readDoc<Lib>(LIB, seedLib)).data;
+}
 
 // Read a document, change it, and save it only if nobody saved in between; otherwise read again and retry.
 async function edit<T, R>(name: string, empty: () => T, change: (doc: T) => R): Promise<R> {
@@ -132,7 +151,7 @@ async function lib(): Promise<Lib> {
     await importOld().catch((e) => console.error('proposals: the old database is not answering yet', String(e).slice(0, 200)));
     return (await readDoc<Lib>(LIB, seedLib)).data;
   }
-  if (doc.etag) return doc.data;
+  if (doc.etag) return (await topUp(doc.data)) ?? doc.data;
   // First use: save the starting library, then read back whichever copy was saved (another server may have won).
   await edit<Lib, void>(LIB, seedLib, () => {});
   return (await readDoc<Lib>(LIB, seedLib)).data;
@@ -305,7 +324,8 @@ const fy = (date: string) => {
 };
 const initials = (name: string) => name.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 4).toUpperCase() || 'CL';
 
-export async function createProposal(me: User, client: string, issuerId: string, today: string, blockIds: string[] = []) {
+export async function createProposal(me: User, client: string, issuerId: string, today: string, blockIds: string[] = [], typeId = '') {
+  const type = typeOf(typeId);
   const issuer = (await issuers()).find((i) => i.id === issuerId);
   if (!issuer) throw new Refused('Choose whose letterhead the proposal goes on.');
   if (!client) throw new Refused('Choose the client.');
@@ -322,13 +342,14 @@ export async function createProposal(me: User, client: string, issuerId: string,
     date: today,
     toName: client,
     toAddress: '',
-    kind: 'Techno-commercial proposal',
+    ...(type ? { type: type.id } : {}),
+    kind: type?.kind ?? 'Techno-commercial proposal',
     title: chosen.length ? chosen.map((b) => b.title).slice(0, 3).join(', ') : 'Proposal',
     titleTail: '',
     summary: '',
     stats: [],
     salutation: 'Dear Sir,',
-    intro: `With reference to our discussions, we are pleased to submit our techno-commercial offer for the work set out below.`,
+    intro: type?.intro ?? `With reference to our discussions, we are pleased to submit our techno-commercial offer for the work set out below.`,
     background: '',
     items: chosen.map(itemOf),
     why: issuer.why,

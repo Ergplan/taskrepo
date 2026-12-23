@@ -5,7 +5,7 @@ import { JW_LOGO } from './pr-logo';
 // Fees are filled only where the team has priced the same work before (the Ralson proposal, the Hardoi O&M offer);
 // a rate of 0 shows "Set a fee" in the editor so nobody sends a proposal with a made-up price.
 
-export const AREAS = ['Open access & IEX trading', 'Solar & BESS', 'Energy audit & heat', 'Advisory & ESG'] as const;
+export const AREAS = ['Open access & IEX trading', 'Solar & BESS', 'Energy audit & heat', 'Advisory & ESG', 'Retainers'] as const;
 
 const standardTerms = [
   { title: 'Decisions', text: 'the final choice of vendor and the decision to sign any agreement rest with {client}.' },
@@ -394,4 +394,52 @@ const blocks: B[] = [
   },
 ];
 
-export const seedBlocks = blocks;
+// Retainers: a fee per month for a defined list of activities. Starter wording; the monthly amounts are left empty for
+// an admin to set as the standard fee. Added to a library that already exists as the pack 'retainers-1'.
+export const retainerBlocks: B[] = [
+  {
+    area: AREAS[4], title: 'Energy advisory retainer', timing: '12 months, renewable',
+    does: [
+      '**Bills and tariff, every month.** Check each electricity bill against the tariff order and the open access accounts; point out errors, penalties and avoidable charges.',
+      '**Regulatory watch.** Track orders of the state commission, CERC and APTEL that affect {client}, with a short note on what each one means and what to do.',
+      '**Advice on call.** Answer day-to-day questions on tariff, open access, banking, captive rules and contract demand.',
+      '**Monthly review.** One review call each month with a written summary of savings found, actions agreed and actions open.',
+    ],
+    receives: 'A monthly note covering the bill check, regulatory changes and open actions, and answers to queries during the month.',
+    fees: [fixed('Energy advisory retainer', 'Per month', 12, 0)],
+    payment: ['Retainer fee: monthly, in advance'],
+    included: ['Monthly bill check', 'Regulatory notes', 'Advice on call', 'Monthly review call'],
+    actuals: ['Travel outside the NCR', 'Statutory and filing fees'],
+    clientGives: ['electricity bills and open access statements each month', 'one point of contact'],
+  },
+  {
+    area: AREAS[4], title: 'Regulatory retainer', timing: '12 months, renewable',
+    does: [
+      '**Tracking.** Follow the tariff petitions, draft regulations and orders of the state commission, CERC and APTEL that affect {client}.',
+      '**Impact notes.** A note on each relevant order or draft: what changes, the cost or saving, and the action recommended.',
+      '**Comments and replies.** Draft comments on draft regulations and replies to notices, for filing by {client}.',
+    ],
+    receives: 'Impact notes as orders are issued, a monthly regulatory summary, and drafts of comments or replies when needed.',
+    fees: [fixed('Regulatory retainer', 'Per month', 12, 0)],
+    payment: ['Retainer fee: monthly, in advance'],
+    included: ['Tracking and impact notes', 'Drafting of comments and replies'],
+    actuals: ['Petitions and appearances before a commission or tribunal, quoted per matter', 'Commission filing fees'],
+    clientGives: ['notices and letters received from the DISCOM, SLDC or commission'],
+  },
+  {
+    area: AREAS[4], title: 'Energy management retainer', timing: '12 months, renewable',
+    does: [
+      '**Monitoring.** Watch load, power factor and demand at each unit through ergOS and flag anything unusual.',
+      '**Monthly MIS.** A monthly report on consumption, cost per unit, demand and power factor, with the reasons for any change.',
+      '**Actions.** Recommend steps on contract demand, time-of-day use and power factor, and follow them up with the plant team.',
+    ],
+    receives: 'A monthly MIS for each unit and a running list of actions with the saving expected from each.',
+    fees: [fixed('Energy management retainer', 'Per month', 12, 0)],
+    payment: ['Retainer fee: monthly, in advance'],
+    included: ['ergOS monitoring', 'Monthly MIS', 'Follow-up of actions'],
+    actuals: ['Meters and data loggers, if not already installed', 'Travel outside the NCR'],
+    clientGives: ['access to meter data', 'a plant contact for each unit'],
+  },
+];
+export const PACKS = { 'retainers-1': retainerBlocks };
+export const seedBlocks = [...blocks, ...retainerBlocks];

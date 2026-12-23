@@ -30,9 +30,9 @@ export async function startProposal(form: FormData) {
     const known = ops.clientNames(await getState());
     client = known.find((n) => n.toLowerCase() === client.toLowerCase()) ?? '';
     if (!client) throw new pr.Refused('Choose the client.');
-    id = (await pr.createProposal(me, client, text(form, 'issuerId'), today(), form.getAll('block').map(String))).id;
+    id = (await pr.createProposal(me, client, text(form, 'issuerId'), today(), form.getAll('block').map(String), text(form, 'type'))).id;
   } catch (e) {
-    if (e instanceof pr.Refused || e instanceof ops.Refused) redirect(`/proposals/new?error=${encodeURIComponent(e.message)}`);
+    if (e instanceof pr.Refused || e instanceof ops.Refused) redirect(`/proposals/new?${new URLSearchParams({ error: e.message, ...(text(form, 'type') ? { type: text(form, 'type') } : {}) })}`);
     throw e;
   }
   redirect(`/proposals/${id}`);

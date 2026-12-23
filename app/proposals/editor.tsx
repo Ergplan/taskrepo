@@ -6,7 +6,7 @@ import type { Block, Fee, Item, Line, Proposal, Stat } from '../../lib/proposals
 import { deleteProposal, draftWithClaude, makeTasks, newVersion, saveProposal } from './actions';
 
 // The proposal editor. Everything saves by itself a moment after you stop typing; the downloads save first.
-const AREAS = ['Open access & IEX trading', 'Solar & BESS', 'Energy audit & heat', 'Advisory & ESG'];
+const AREAS = ['Open access & IEX trading', 'Solar & BESS', 'Energy audit & heat', 'Advisory & ESG', 'Retainers'];
 const inr = (n: number) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n);
 const amount = (f: Fee) => (f.kind === 'fixed' ? Math.round(f.qty * f.rate * 100) / 100 : 0);
 const itemOf = (b: Block): Item => {

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Block, Fee } from '../../lib/proposals';
 import { deleteBlock, saveBlock } from './actions';
 
-const AREAS = ['Open access & IEX trading', 'Solar & BESS', 'Energy audit & heat', 'Advisory & ESG'];
+const AREAS = ['Open access & IEX trading', 'Solar & BESS', 'Energy audit & heat', 'Advisory & ESG', 'Retainers'];
 const inr = (n: number) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n);
 const feeText = (f: Fee) => (f.kind === 'free' ? 'Free of cost' : f.kind === 'variable' ? `${f.rateText} (${f.basis.toLowerCase()})` : f.rate ? `₹${inr(f.rate)} ${f.basis.toLowerCase()}` : 'Set a fee');
 const blank = (area: string): Block => ({ id: '', area, title: '', timing: '', does: [''], receives: '', fees: [{ kind: 'fixed', description: '', basis: 'Lump sum', qty: 1, rate: 0, rateText: '', amountText: '' }], payment: [], included: [], actuals: [], clientGives: [], sort: 0 });
