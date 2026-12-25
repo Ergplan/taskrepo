@@ -2,7 +2,7 @@ import {
   AlignmentType, BorderStyle, Document, Footer, Header, ImageRun, LevelFormat, Packer, PageNumber, Paragraph, ShadingType,
   Table, TableCell, TableRow, TabStopType, TextRun, WidthType, type IParagraphOptions, type ParagraphChild,
 } from 'docx';
-import { feeAmount, feeNumbers, fill, rupees, totals, type Fee, type Issuer, type Proposal } from './proposals';
+import { feeAmount, feeNumbers, fill, rupees, totals, type Fee, type Issuer, type Proposal, doesLines } from './proposals';
 
 // The Word file of a proposal, laid out like the team's own proposals (the Ralson offer): A4, Arial,
 // a letterhead on page 1, a slim header after, scope as a stage table, then fees, payment, timeline, terms.
@@ -84,7 +84,10 @@ const amountOf = (f: Fee) => (f.kind === 'free' ? 'Nil' : f.kind === 'variable' 
 const rateOf = (f: Fee) => (f.kind === 'free' ? 'Nil' : f.kind === 'variable' ? f.rateText : f.rate ? rupees(f.rate) : '—');
 const qtyOf = (f: Fee) => (f.kind === 'fixed' ? String(f.qty) : '—');
 
-export async function proposalDocx(pr: Proposal, issuer: Issuer): Promise<Buffer> {
+export async function proposalDocx(given: Proposal, issuer: Issuer): Promise<Buffer> {
+  // {issuer} and {validity} in the standard terms are filled in here; {client} is filled where each text is written.
+  const named = (s: string) => s.replaceAll('{issuer}', issuer.short).replaceAll('{validity}', String(given.validity));
+  const pr: Proposal = { ...given, terms: given.terms.map((t) => ({ title: named(t.title), text: named(t.text) })) };
   const A = issuer.accent;
   const client = pr.client;
   const nums = feeNumbers(pr.items);
@@ -95,7 +98,9 @@ export async function proposalDocx(pr: Proposal, issuer: Issuer): Promise<Buffer
   body.push(new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: W }], spacing: { after: 240 }, children: [run(`Ref: ${pr.ref}${pr.version > 1 ? ` (v${pr.version})` : ''}`, { color: MUTED, size: 18 }), new TextRun({ text: '\t' }), run(`Date: ${parseLongDate(pr.date)}`, { color: MUTED, size: 18 })] }));
   body.push(p([run('To,')], { spacing: { after: 0 } }));
   body.push(p([run(pr.toName || client, { bold: true, color: INK })], { spacing: { after: 0 } }));
+  if (pr.attn) body.push(p([run(`Kind Attn: ${pr.attn}`)], { spacing: { after: 0 } }));
   for (const line of pr.toAddress.split('\n').filter(Boolean)) body.push(p([run(line)], { spacing: { after: 0 } }));
+  if (pr.subject) body.push(p([run('Subject: ', { bold: true, color: INK }), run(pr.subject)], { spacing: { before: 160, after: 0 } }));
   body.push(gap(240));
   if (pr.kind) body.push(p([run(`/ ${pr.kind}`, { bold: true, color: A, caps: true, size: 16, spacing: 60 })]));
   body.push(new Paragraph({ spacing: { after: 200, line: 312 }, children: [run(pr.title.toUpperCase(), { bold: true, color: INK, size: 40 }), ...(pr.titleTail ? [run(` ${pr.titleTail.toUpperCase()}`, { bold: true, color: A, size: 40 })] : [])] }));
@@ -125,8 +130,9 @@ export async function proposalDocx(pr: Proposal, issuer: Issuer): Promise<Buffer
     body.push(p([run(`The scope is set out stage by stage. Each row says what ${issuer.short} does, what ${client} receives at the end of the stage, and which fee item in Section ${n + (issuer.why.length || pr.why.length ? 2 : 1)} pays for it. Nothing is in the scope that is not in this table.`)]));
     const widths = [1750, 3950, 2400, 1538];
     body.push(table(widths, ['Stage', `What ${issuer.short} does`, `What ${client} receives`, 'Fee item'], pr.items.map((it, i) => {
-      const numbered = it.does.some((d) => d.startsWith('**'));
-      const does = it.does.map((d, k) => numbered
+      const lines = doesLines(it);
+      const numbered = lines.some((d) => d.startsWith('**'));
+      const does = lines.map((d, k) => numbered
         ? new Paragraph({ spacing: { after: 80 }, children: [run(`${i + 1}.${k + 1}  `, { bold: true, color: A, size: 17 }), ...rich(d, { size: 17 })] })
         : bullet(rich(d, { size: 18 }), { spacing: { after: 60 } }));
       const allFree = it.fees.length && it.fees.every((f) => f.kind === 'free');

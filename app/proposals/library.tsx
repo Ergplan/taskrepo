@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { Block, Fee } from '../../lib/proposals';
+import { parseStreams, streamsText } from '../../lib/pr-text';
 import { deleteBlock, saveBlock } from './actions';
 
 const AREAS = ['Open access & IEX trading', 'Solar & BESS', 'Energy audit & heat', 'Advisory & ESG', 'Retainers'];
@@ -52,6 +53,7 @@ function BlockForm({ block, admin, areas, close, saved, deleted }: { block: Bloc
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [asking, setAsking] = useState(false);
+  const [ws, setWs] = useState(() => streamsText(block.streams));
   const set = (patch: Partial<Block>) => setB((x) => ({ ...x, ...patch }));
   const setFee = (k: number, patch: Partial<Fee>) => set({ fees: b.fees.map((f, j) => (j === k ? { ...f, ...patch } : f)) });
   const submit = async () => {
@@ -77,8 +79,12 @@ function BlockForm({ block, admin, areas, close, saved, deleted }: { block: Bloc
           <label>Timing<input value={b.timing} onChange={(e) => set({ timing: e.target.value })} /></label>
           <label>Area<select value={b.area} onChange={(e) => set({ area: e.target.value })}>{areas.map((a) => <option key={a}>{a}</option>)}</select></label>
         </div>
-        <label>What we do (one point a line; **Heading.** numbers the points)<textarea rows={6} value={b.does.join('\n')} onChange={(e) => set({ does: linesOf(e.target.value) })} /></label>
-        <label>What the client receives<textarea rows={2} value={b.receives} onChange={(e) => set({ receives: e.target.value })} /></label>
+        <label>Opening sentence on the scope page (optional)<textarea rows={2} value={b.lead ?? ''} onChange={(e) => set({ lead: e.target.value })} /></label>
+        <label>Work streams: a title on its own line, then its points, each starting with a dash (optional)
+          <textarea className="pr-ws" rows={6} value={ws} placeholder={'Debt syndication\n- Preparation of a bankable DPR with a financial model.\n- Filing of the loan application with lenders.'} onChange={(e) => { setWs(e.target.value); set({ streams: parseStreams(e.target.value) }); }} />
+        </label>
+        <label>Scope lines (one a line; **Heading.** makes each a card)<textarea rows={5} value={b.does.join('\n')} onChange={(e) => set({ does: linesOf(e.target.value) })} /></label>
+        <label>Summary for the cover (what the client gets)<textarea rows={2} value={b.receives} onChange={(e) => set({ receives: e.target.value })} /></label>
         <p className="pr-label">Default fees</p>
         {b.fees.map((f, k) => (
           <div key={k} className="pr-fee">

@@ -18,6 +18,7 @@ fresh X=1; run folders node $T/fun.mjs
 fresh RESEND_API_KEY=local-test-x MAIL_API_URL=http://127.0.0.1:3222/emails APP_URL=http://localhost:3111; run email node $T/mail.mjs
 fresh X=1; seed 12; run claude node $T/claude.mjs
 fresh X=1; seed 12; run prmcp node $T/prmcp.mjs
+fresh X=1; seed 6; run satya python3 $T/satya.py
 fresh X=1; seed 12; run board python3 $T/drag.py
 fresh X=1; run clicks python3 $T/suite.py
 fresh X=1; run persona python3 $T/persona.py
@@ -46,6 +47,7 @@ dropdb; fresh DATABASE_URL=$PG; seed 12; run idle python3 $T/idle.py
 pkill -f mockclaude; (node $T/mockclaude.mjs > /tmp/mock.log 2>&1 &); sleep 1
 dropdb; fresh DATABASE_URL=$PG ANTHROPIC_API_KEY=test-key-local ANTHROPIC_API_URL=http://127.0.0.1:3333; seed 14; run crawl python3 $T/crawl.py
 pkill -f mockclaude
+dropdb; fresh DATABASE_URL=$PG; seed 10; run browsers python3 $T/browsers.py
 fresh X=1; seed 12; run scale node $T/scale.mjs
 kill $(cat /tmp/next.pid) 2>/dev/null; sleep 1; rm -rf .data; export SETUP_CODE=$(openssl rand -hex 6)
 ( NODE_OPTIONS=--max-old-space-size=512 node node_modules/next/dist/bin/next start -p 3111 > /tmp/next.log 2>&1 & echo $! > /tmp/next.pid ); ( NODE_OPTIONS=--max-old-space-size=512 node node_modules/next/dist/bin/next start -p 3112 > /tmp/next2.log 2>&1 & echo $! > /tmp/next2.pid ); sleep 6

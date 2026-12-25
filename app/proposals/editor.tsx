@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Block, Fee, Item, Line, Proposal, Stat } from '../../lib/proposals';
+import { parseStreams, streamsText } from '../../lib/pr-text';
 import { deleteProposal, draftWithClaude, makeTasks, newVersion, saveProposal } from './actions';
 
 // The proposal editor. Everything saves by itself a moment after you stop typing; the downloads save first.
@@ -80,6 +81,11 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
   const items = p.items;
   const setItem = (i: number, patch: Partial<Item>) => change((x) => ({ ...x, items: x.items.map((it, k) => (k === i ? { ...it, ...patch } : it)) }));
   const ticked = new Set(items.map((it) => it.blockId));
+  // The proposal as it will print, beside the editor: drawn again each time the changes have saved.
+  const [preview, setPreview] = useState(false);
+  const [stamp, setStamp] = useState(0);
+  useEffect(() => { if (matchMedia('(min-width: 1500px)').matches) setPreview(true); }, []);
+  useEffect(() => { if (state === 'saved') setStamp((n) => n + 1); }, [state]);
   const [asking, setAsking] = useState<{ kind: 'untick' | 'remove'; index: number } | null>(null);
   const tick = (b: Block, on: boolean) => {
     if (on) {
@@ -128,8 +134,8 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
     setDrafting(false);
     if (!res.ok) return setDraftMsg(res.error);
     const d = res.draft;
-    change((x) => ({ ...x, title: d.title || x.title, titleTail: d.titleTail, summary: d.summary || x.summary, intro: d.intro || x.intro, background: d.background || x.background, stats: d.stats.length ? d.stats : x.stats }));
-    setDraftMsg('Claude filled in the title, summary, opening and background. Read them over and change what you like.');
+    change((x) => ({ ...x, title: d.title || x.title, subject: d.subject || x.subject, intro: d.intro || x.intro, background: d.background || x.background, stats: d.stats.length ? d.stats : x.stats }));
+    setDraftMsg('Claude filled in the title, subject, opening and second paragraph. Read them over and change what you like.');
   };
 
   // Delete, new version, tasks
@@ -198,6 +204,7 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
         <div className="pr-barrow">
           <button type="button" className="btn primary" onClick={() => download('docx')} disabled={!items.length}>Download Word</button>
           <button type="button" className="btn" onClick={() => download('pdf')} disabled={!items.length}>Download PDF</button>
+          <button type="button" className="btn" onClick={() => setPreview((v) => !v)} aria-pressed={preview}>{preview ? 'Hide preview' : 'Show preview'}</button>
           <button type="button" className="btn" onClick={version} disabled={!!busy}>{busy === 'version' ? 'Copying…' : 'New version'}</button>
           {p.status === 'accepted' && <button type="button" className="btn go" onClick={() => setTaskForm(true)} disabled={!items.length}>Make tasks</button>}
           {(p.createdById === me.id || me.admin) && <button type="button" className="btn ghost" onClick={() => setConfirmDelete(true)}>Delete</button>}
@@ -224,7 +231,7 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
         )}
       </header>
 
-      <div className="pr-cols">
+      <div className={`pr-cols${preview ? ' withprev' : ''}`}>
         <aside className="glass pr-lib" aria-label="Scope blocks">
           <h2>Scope blocks</h2>
           <p className="pr-hint">Tick to add a stage; untick to take it out. <Link href="/proposals/blocks">Block library</Link></p>
@@ -255,10 +262,14 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
           )}
 
           <section className="glass pr-card">
-            <h2>Opening</h2>
+            <h2>Cover letter</h2>
             <div className="pr-grid2">
-              <label>To<input value={p.toName} onChange={(e) => change({ toName: e.target.value })} placeholder="M/s Client Ltd." /></label>
+              <label>To (the company)<input value={p.toName} onChange={(e) => change({ toName: e.target.value })} placeholder="Client Private Limited" /></label>
+              <label>Kind Attn<input value={p.attn ?? ''} onChange={(e) => change({ attn: e.target.value })} placeholder="Shri A. Gupta" /></label>
+            </div>
+            <div className="pr-grid2">
               <label>Date<input type="date" value={p.date} onChange={(e) => change({ date: e.target.value })} /></label>
+              <label>Words for the strip at the top of every page<input value={p.tag ?? ''} onChange={(e) => change({ tag: e.target.value })} placeholder="Jhansi 130 MW AC" /></label>
             </div>
             <label>Address<textarea rows={2} value={p.toAddress} onChange={(e) => change({ toAddress: e.target.value })} placeholder="One line per address line" /></label>
             <div className="pr-grid2">
@@ -266,10 +277,9 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
               <label>Validity (days)<input type="number" min={1} max={365} value={p.validity} onChange={(e) => change({ validity: Number(e.target.value) })} /></label>
             </div>
             <label>Title<input value={p.title} onChange={(e) => change({ title: e.target.value })} /></label>
-            <label>Title, second part (in the letterhead colour)<input value={p.titleTail} onChange={(e) => change({ titleTail: e.target.value })} placeholder="The outcome, e.g. From savings analysis to power flow." /></label>
-            <label>Summary under the title<textarea rows={2} value={p.summary} onChange={(e) => change({ summary: e.target.value })} /></label>
+            <label>Subject<input value={p.subject ?? ''} onChange={(e) => change({ subject: e.target.value })} placeholder="Techno-commercial proposal for …" /></label>
             <fieldset className="pr-stats">
-              <legend>Key figures (up to 4, optional)</legend>
+              <legend>Headline figures (up to 4). Left empty, the fees are shown. Value is the big text, e.g. ₹3 lakh; Label the small text under it.</legend>
               {[0, 1, 2, 3].map((k) => {
                 const s: Stat = p.stats[k] ?? { label: '', value: '', note: '' };
                 const set = (patch: Partial<Stat>) => change((x) => {
@@ -291,7 +301,13 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
               <label>Salutation<input value={p.salutation} onChange={(e) => change({ salutation: e.target.value })} /></label>
             </div>
             <label>Opening paragraph<textarea rows={3} value={p.intro} onChange={(e) => change({ intro: e.target.value })} /></label>
-            <label>Background (section 1; leave empty to leave it out)<textarea rows={4} value={p.background} onChange={(e) => change({ background: e.target.value })} /></label>
+            <label>Second paragraph (optional)<textarea rows={3} value={p.background} onChange={(e) => change({ background: e.target.value })} /></label>
+            {(p.summary || p.titleTail) && (
+              <div className="pr-grid2">
+                <label>Title, continued<input value={p.titleTail} onChange={(e) => change({ titleTail: e.target.value })} /></label>
+                <label>Closing paragraph of the letter<input value={p.summary} onChange={(e) => change({ summary: e.target.value })} /></label>
+              </div>
+            )}
             {claude && (
               <div className="pr-claude">
                 <label>Notes for Claude: what you know about the client — units, contract demand, bills, savings found, what they asked for
@@ -304,8 +320,8 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
           </section>
 
           <section className="pr-stages" aria-label="Scope of work">
-            <h2 className="pr-h">Scope of work · {items.length} {items.length === 1 ? 'stage' : 'stages'}</h2>
-            {!items.length && <p className="glass pr-empty">Tick blocks on the left to add the stages of work.</p>}
+            <h2 className="pr-h">Scope and fees · {items.length} {items.length === 1 ? 'part' : 'parts'}</h2>
+            {!items.length && <p className="glass pr-empty">Tick blocks on the left to add the parts of the proposal.</p>}
             {items.map((it, i) => (
               <Stage key={`${it.blockId}-${i}`} it={it} i={i} last={i === items.length - 1} numbers={numbers[i]}
                 set={(patch) => setItem(i, patch)} move={(by) => move(i, by)} remove={() => setAsking({ kind: 'remove', index: i })} />
@@ -323,12 +339,18 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
           </section>
 
           <section className="glass pr-card">
-            <h2>Why us and terms</h2>
-            <Lines label="Why us (a heading and a sentence each)" value={p.why} set={(why) => change({ why })} />
-            <Lines label="Terms ({client} is replaced with the client's name)" value={p.terms} set={(terms) => change({ terms })} />
-            <p className="pr-hint">The client&rsquo;s responsibilities, payment terms, timeline, what is included and what is at actuals are put together from the stages. Validity is added at the end.</p>
+            <h2>Key terms, terms and conditions</h2>
+            <Lines label="Key terms beside the fees (up to 4). Heading as “Retainer / In advance”." value={p.keyTerms ?? []} set={(keyTerms) => change({ keyTerms })} />
+            <Lines label="Terms and conditions, numbered in this order ({client}, {issuer} and {validity} are filled in)" value={p.terms} set={(terms) => change({ terms })} />
+            <Lines label="Why us (optional; a heading and a sentence each)" value={p.why} set={(why) => change({ why })} />
+            <p className="pr-hint">What is outside the fee is put together from each part&rsquo;s “at actuals” lines. The signature blocks are added at the end.</p>
           </section>
         </div>
+        {preview && (
+          <aside className="pr-prev" aria-label="Preview of the proposal">
+            <iframe title="Preview of the proposal as it will print" src={`/api/proposals/${p.id}/pdf?noprint=1&embed=1&v=${stamp}`} />
+          </aside>
+        )}
       </div>
     </div>
   );
@@ -337,10 +359,12 @@ export function Editor({ initial, issuers, library, people, me, claude, versions
 const linesOf = (v: string) => v.split('\n');
 function Stage({ it, i, last, numbers, set, move, remove }: { it: Item; i: number; last: boolean; numbers: number[]; set: (p: Partial<Item>) => void; move: (by: number) => void; remove: () => void }) {
   const setFee = (k: number, patch: Partial<Fee>) => set({ fees: it.fees.map((f, j) => (j === k ? { ...f, ...patch } : f)) });
+  // Work streams are typed as text; what is being typed is kept as typed, and its parsed form is what is saved.
+  const [ws, setWs] = useState(() => streamsText(it.streams));
   return (
     <article className="glass pr-card pr-stage">
       <header>
-        <span className="pr-no">Stage {i + 1}</span>
+        <span className="pr-no">Part {String.fromCharCode(65 + (i % 26))}</span>
         <span className="pr-area">{it.area}</span>
         <div className="pr-move">
           <button type="button" className="btn ghost sm" onClick={() => move(-1)} disabled={i === 0} aria-label="Move up">↑</button>
@@ -349,11 +373,19 @@ function Stage({ it, i, last, numbers, set, move, remove }: { it: Item; i: numbe
         </div>
       </header>
       <div className="pr-grid2">
-        <label>Stage title<input value={it.title} onChange={(e) => set({ title: e.target.value })} /></label>
-        <label>Timing<input value={it.timing} onChange={(e) => set({ timing: e.target.value })} placeholder="Weeks 2–6" /></label>
+        <label>Title of this part<input value={it.title} onChange={(e) => set({ title: e.target.value })} /></label>
+        <label>Timing or term<input value={it.timing} onChange={(e) => set({ timing: e.target.value })} placeholder="12 months, or Weeks 2–6" /></label>
       </div>
-      <label>What we do (one point a line; start with **Heading.** to number the points)<textarea rows={Math.min(10, Math.max(3, it.does.length + 1))} value={it.does.join('\n')} onChange={(e) => set({ does: linesOf(e.target.value) })} /></label>
-      <label>What the client receives<textarea rows={2} value={it.receives} onChange={(e) => set({ receives: e.target.value })} /></label>
+      <div className="pr-grid2">
+        <label>How it is charged, in a word or two<input value={it.label ?? ''} onChange={(e) => set({ label: e.target.value })} placeholder="Retainer, Success fee (left empty, it follows the fee)" /></label>
+        <label>Summary for the cover (what the client gets)<input value={it.receives} onChange={(e) => set({ receives: e.target.value })} /></label>
+      </div>
+      <label>Opening sentence on the scope page (optional)<textarea rows={2} value={it.lead ?? ''} onChange={(e) => set({ lead: e.target.value })} /></label>
+      <label>Work streams: a title on its own line, then its points, each starting with a dash
+        <textarea className="pr-ws" rows={Math.min(16, Math.max(4, ws.split('\n').length + 1))} value={ws} placeholder={'Debt syndication\n- Preparation of a bankable DPR with a financial model.\n- Filing of the loan application with lenders.'}
+          onChange={(e) => { setWs(e.target.value); set({ streams: parseStreams(e.target.value) }); }} />
+      </label>
+      <label>{it.streams?.length ? 'Other scope lines (one a line; shown in a box under the work streams)' : 'Scope lines (one a line; start with **Heading.** to make each a card)'}<textarea rows={Math.min(10, Math.max(2, it.does.length + 1))} value={it.does.join('\n')} onChange={(e) => set({ does: linesOf(e.target.value) })} /></label>
       <div className="pr-fees">
         <p className="pr-label">Fees</p>
         {it.fees.map((f, k) => (
@@ -379,19 +411,20 @@ function Stage({ it, i, last, numbers, set, move, remove }: { it: Item; i: numbe
               </>
             )}
             {f.kind === 'free' && <span className="pr-amt">Nil</span>}
+            {f.kind !== 'free' && <label className="pr-gst"><input type="checkbox" checked={!!f.gstIncl} onChange={(e) => setFee(k, { gstIncl: e.target.checked })} /> GST included</label>}
             <button type="button" className="btn ghost sm" onClick={() => set({ fees: it.fees.filter((_, j) => j !== k) })} aria-label={`Remove fee item ${numbers[k]}`}>✕</button>
           </div>
         ))}
         <button type="button" className="btn sm" onClick={() => set({ fees: [...it.fees, blankFee()] })}>Add a fee line</button>
-        {!it.fees.length && <span className="pr-hint"> No fee: the stage shows “Included”.</span>}
+        {!it.fees.length && <span className="pr-hint"> No fee line: the commercial offer shows a dash for this part.</span>}
         <datalist id="pr-bases">{BASES.map((b) => <option key={b} value={b} />)}</datalist>
       </div>
       <details className="pr-more">
-        <summary>Payment, inclusions and what the client gives</summary>
-        <label>Payment milestones (one a line, “milestone: share”)<textarea rows={2} value={it.payment.join('\n')} onChange={(e) => set({ payment: linesOf(e.target.value) })} /></label>
+        <summary>Payment, what is outside the fee and what the client gives</summary>
+        <label>Payment (one a line; milestones as “milestone: share”)<textarea rows={2} value={it.payment.join('\n')} onChange={(e) => set({ payment: linesOf(e.target.value) })} /></label>
         <div className="pr-grid2">
           <label>Included in the fee<textarea rows={3} value={it.included.join('\n')} onChange={(e) => set({ included: linesOf(e.target.value) })} /></label>
-          <label>Borne by the client at actuals<textarea rows={3} value={it.actuals.join('\n')} onChange={(e) => set({ actuals: linesOf(e.target.value) })} /></label>
+          <label>Outside the fee, at actuals<textarea rows={3} value={it.actuals.join('\n')} onChange={(e) => set({ actuals: linesOf(e.target.value) })} /></label>
         </div>
         <label>The client shares or provides<textarea rows={2} value={it.clientGives.join('\n')} onChange={(e) => set({ clientGives: linesOf(e.target.value) })} /></label>
       </details>

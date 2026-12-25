@@ -1,5 +1,5 @@
 import type { Block, Issuer } from './proposals';
-import { JW_LOGO } from './pr-logo';
+import { JW_LOGO_2 } from './pr-logo';
 
 // The starting letterheads and scope blocks. Admins change all of it in the app; this is only what a new app begins with.
 // Fees are filled only where the team has priced the same work before (the Ralson proposal, the Hardoi O&M offer);
@@ -31,7 +31,7 @@ export const seedIssuers: Issuer[] = [
     web: 'joulewise.tech',
     email: 'sales@joulewise.com',
     accent: '178A52',
-    logo: JW_LOGO,
+    logo: JW_LOGO_2,
     refPrefix: 'JW',
     signatories: [
       { role: 'Power · Electricity', name: 'Praveen Sharma', phone: '+91 92143 37500', email: 'praveen.sharma@joulewise.com' },

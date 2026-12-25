@@ -48,6 +48,7 @@ function Head({ initial }: { initial: Issuer }) {
         <label>Tagline<input value={h.tagline} onChange={(e) => set({ tagline: e.target.value })} /></label>
         <label>Website<input value={h.web} onChange={(e) => set({ web: e.target.value })} /></label>
         <label>Email<input value={h.email} onChange={(e) => set({ email: e.target.value })} /></label>
+        <label>Office phone (foot of every page)<input value={h.phone ?? ''} onChange={(e) => set({ phone: e.target.value })} /></label>
         <label>Colour<input type="color" value={`#${h.accent}`} onChange={(e) => set({ accent: e.target.value.slice(1) })} /></label>
         <label>Reference prefix<input value={h.refPrefix} onChange={(e) => set({ refPrefix: e.target.value })} /></label>
       </div>

@@ -64,7 +64,7 @@ export const prTools = [
     name: 'rewrite_block',
     title: 'Reword a block for this client',
     description: `Rewrite the wording of one block inside a draft proposal so it fits this client: its title, timing, the "what we do" lines (does), what the client receives (receives), what the client provides (client_gives), and what is included. Only what is given changes, in this proposal only; the standard library is untouched. The block's fees and payment terms stay standard. Keep the meaning and the scope of the standard block: tailor it, do not add work that is not in it. ${RULES}`,
-    inputSchema: { type: 'object', properties: { proposal: str, block: { type: 'string', description: 'The block\'s title in this proposal, or its number (1 for the first).' }, title: str, timing: str, does: list, receives: str, client_gives: list, included: list }, required: ['proposal', 'block'] },
+    inputSchema: { type: 'object', properties: { proposal: str, block: { type: 'string', description: 'The block\'s title in this proposal, or its number (1 for the first).' }, title: str, timing: str, lead: { type: 'string', description: 'One or two sentences under the part heading.' }, work_streams: { type: 'array', maxItems: 12, description: 'The scope as work streams, each with a title and its points. Use for a retainer or any part with several streams of work.', items: { type: 'object', properties: { title: str, points: list }, required: ['title', 'points'] } }, does: list, receives: str, client_gives: list, included: list }, required: ['proposal', 'block'] },
     annotations: write,
   },
   {
@@ -143,7 +143,7 @@ export async function checks(p: Proposal) {
   const texts: [string, string][] = [['title', p.title], ['summary', p.summary], ['intro', p.intro], ['background', p.background], ['addressee', `${p.toName} ${p.toAddress}`]];
   for (const [i, it] of p.items.entries()) {
     const at = `Block ${i + 1} (${it.title})`;
-    if (!it.does.length) errors.push(`${at}: the "what we do" lines are empty.`);
+    if (!pr.doesLines(it).length) errors.push(`${at}: the scope is empty (no work streams and no "what we do" lines).`);
     if (!it.receives.trim()) errors.push(`${at}: "what the client receives" is empty.`);
     if (!it.fees.length) errors.push(`${at}: no fee line.`);
     if (it.fees.some((f) => f.kind === 'fixed' && !f.rate)) errors.push(`${at}: the standard block has no fee amount yet, so there is no standard fee to use. Do not make one up: the person fills the amount in the app (open the proposal), or an admin sets the standard fee in Proposals, Blocks.`);
@@ -152,9 +152,9 @@ export async function checks(p: Proposal) {
     else {
       if (feesKey(std.fees) !== feesKey(it.fees)) notes.push(`${at}: the fee differs from the standard block (it was changed in the app). Standard: ${std.fees.map(feeLine).join('; ')}.`);
       if (JSON.stringify(std.payment) !== JSON.stringify(it.payment)) notes.push(`${at}: the payment terms differ from the standard block.`);
-      if (JSON.stringify([std.title, std.timing, std.does, std.receives, std.clientGives, std.included]) !== JSON.stringify([it.title, it.timing, it.does, it.receives, it.clientGives, it.included])) notes.push(`${at}: wording tailored for this client.`);
+      if (JSON.stringify([std.title, std.timing, std.does, std.receives, std.clientGives, std.included, std.streams ?? [], std.lead ?? '']) !== JSON.stringify([it.title, it.timing, it.does, it.receives, it.clientGives, it.included, it.streams ?? [], it.lead ?? ''])) notes.push(`${at}: wording tailored for this client.`);
     }
-    texts.push([at, [it.title, it.timing, ...it.does, it.receives, ...it.clientGives, ...it.included, ...it.actuals].join('\n')]);
+    texts.push([at, [it.title, it.timing, it.lead ?? '', ...pr.doesLines(it), it.receives, ...it.clientGives, ...it.included, ...it.actuals].join('\n')]);
   }
   // Another client's name left in the text is the classic copy-and-paste error.
   const others = ops.clientNames(state).filter((n) => n.length >= 4 && n !== PARTY && !same(n, p.client) && !/^(internal|general|business development)$/i.test(n) && !p.client.toLowerCase().includes(n.toLowerCase()) && !n.toLowerCase().includes(p.client.toLowerCase()));
@@ -187,7 +187,9 @@ async function show(p: Proposal) {
     p.background && `Background: ${p.background}`,
     ...p.items.map((it, i) => [
       `\nBlock ${i + 1}: ${it.title}${it.timing ? ` (${it.timing})` : ''}`,
-      `  What we do:\n${it.does.map((d) => `    - ${pr.fill(d, p.client)}`).join('\n') || '    (empty)'}`,
+      ...(it.lead ? [`  Lead: ${pr.fill(it.lead, p.client)}`] : []),
+      ...(it.streams?.length ? [`  Work streams:\n${it.streams.map((s, k) => `    ${k + 1}. ${s.title}\n${s.points.map((x) => `       - ${pr.fill(x, p.client)}`).join('\n')}`).join('\n')}`] : []),
+      ...(it.does.length || !it.streams?.length ? [`  What we do:\n${it.does.map((d) => `    - ${pr.fill(d, p.client)}`).join('\n') || '    (empty)'}`] : []),
       `  The client receives: ${pr.fill(it.receives, p.client) || '(empty)'}`,
       it.clientGives.length ? `  The client provides: ${it.clientGives.join('; ')}` : '',
       it.included.length ? `  Included: ${it.included.join('; ')}` : '',
@@ -212,7 +214,7 @@ export async function callPr(me: User, name: string, args: Record<string, unknow
         const b = blockFrom(all, args.block);
         return [
           `Standard block ${b.id}: ${b.title} (${b.area})${b.timing ? `, ${b.timing}` : ''}`,
-          `What we do:\n${b.does.map((d) => `  - ${d}`).join('\n')}`,
+          `What we do:\n${pr.doesLines(b).map((d) => `  - ${d}`).join('\n')}`,
           `The client receives: ${b.receives}`,
           b.clientGives.length ? `The client provides: ${b.clientGives.join('; ')}` : '',
           b.included.length ? `Included: ${b.included.join('; ')}` : '',
@@ -284,9 +286,11 @@ export async function callPr(me: User, name: string, args: Record<string, unknow
         const v = lines(args[from]);
         if (v) { it[to] = v; changed++; }
       }
-      if (!changed) throw new ops.Refused('Say what to reword: title, timing, does, receives, client_gives or included.');
-      if (!it.does.length) throw new ops.Refused('A block needs at least one "what we do" line.');
+      if (Array.isArray(args.work_streams)) { it.streams = args.work_streams as pr.Stream[]; changed++; }
+      if (typeof args.lead === 'string') { it.lead = args.lead; changed++; }
+      if (!pr.doesLines(it).length) throw new ops.Refused('A block needs its scope: work streams or at least one "what we do" line.');
       // Fees and payment terms are never taken from the request: they stay as they are in the proposal.
+      if (!changed) throw new ops.Refused('Say what to reword: title, timing, lead, work_streams, does, receives, client_gives or included.');
       const items = p.items.map((old, i) => (i === n ? { ...it, fees: old.fees, payment: old.payment, actuals: old.actuals, blockId: old.blockId, area: old.area } : old));
       return `Block ${n + 1} reworded for ${p.client}. Its fees and payment terms are unchanged.\n${await show(await pr.saveProposal(me, { ...p, items }))}`;
     }

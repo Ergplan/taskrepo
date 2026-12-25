@@ -3,6 +3,7 @@ import { chatOn, sql } from './chat';
 import type { User } from './data';
 import { AREAS, PACKS, seedBlocks, seedIssuers } from './pr-seed';
 import { typeOf } from './pr-types';
+import { JW_LOGO, JW_LOGO_2 } from './pr-logo';
 import { Conflict, readDoc, writeDoc } from './store';
 
 // Proposals: a library of standard scope blocks, a letterhead per company that issues proposals, and the
@@ -18,7 +19,10 @@ export type Fee = {
   rate: number;
   rateText: string;
   amountText: string;
+  gstIncl?: boolean; // the fee already includes GST (the commercial offer says Included, and no GST is added on it)
 };
+// A work stream inside a block: a title and its points. A block with work streams is drawn as numbered cards.
+export type Stream = { title: string; points: string[] };
 export type Block = {
   id: string;
   area: string;
@@ -31,6 +35,9 @@ export type Block = {
   included: string[];
   actuals: string[];
   clientGives: string[];
+  streams?: Stream[]; // the scope as work streams; when given, `does` holds plain scope lines (or nothing)
+  lead?: string; // one or two sentences under the part's heading on the scope page
+  label?: string; // the short name of how it is charged, after PART A: Retainer, Success fee
   sort: number;
 };
 export type Item = Omit<Block, 'sort' | 'id'> & { blockId: string };
@@ -44,6 +51,7 @@ export type Issuer = {
   address: string;
   web: string;
   email: string;
+  phone?: string; // the office number, for the foot of every page
   accent: string; // hex without #
   logo: string; // data URL, or '' for the name set in type
   refPrefix: string;
@@ -65,7 +73,11 @@ export type Proposal = {
   issuerId: string;
   date: string;
   toName: string;
+  attn?: string; // Kind Attn
   toAddress: string;
+  subject?: string; // the subject line of the letter
+  tag?: string; // a few words for the strip at the top of every page, after the client's name
+  keyTerms?: Line[]; // the two or three terms worth showing beside the fees
   type?: string; // the kind of proposal it was started as (see pr-types): retainer, trading, re100
   kind: string; // e.g. Techno-commercial proposal
   title: string;
@@ -107,17 +119,22 @@ const seedLib = (): Lib => ({
   counters: {},
   touched: false,
   imported: false,
-  packs: Object.keys(PACKS),
+  packs: [...Object.keys(PACKS), 'logo-2'],
 });
 
 // Standard blocks added to the app after a team's library was first saved (the retainers) are put into that library
 // once, by pack name. A block the team already has under the same title is left alone.
 async function topUp(have: Lib): Promise<Lib | null> {
-  const missing = Object.keys(PACKS).filter((k) => !have.packs?.includes(k));
+  const missing = [...Object.keys(PACKS), 'logo-2'].filter((k) => !have.packs?.includes(k));
   if (!missing.length) return null;
   await edit<Lib, void>(LIB, seedLib, (l) => {
+    // The letterhead that still carries the first jouleWise wordmark gets the current logo; an uploaded one is kept.
+    if (!l.packs?.includes('logo-2')) {
+      for (const i of l.issuers) if (i.logo === JW_LOGO) i.logo = JW_LOGO_2;
+      l.packs = [...(l.packs ?? []), 'logo-2'];
+    }
     for (const k of missing) {
-      if (l.packs?.includes(k)) continue;
+      if (l.packs?.includes(k) || !(k in PACKS)) continue;
       let sort = Math.max(0, ...l.blocks.map((b) => b.sort));
       for (const b of PACKS[k as keyof typeof PACKS]) if (!l.blocks.some((x) => x.title.toLowerCase() === b.title.toLowerCase())) l.blocks.push({ ...structuredClone(b), id: newId(), sort: (sort += 10) });
       l.packs = [...(l.packs ?? []), k];
@@ -206,8 +223,10 @@ export async function proposal(id: string): Promise<Proposal | null> {
 export const isAdmin = (me: User) => me.role === 'admin';
 export const feeAmount = (f: Fee) => (f.kind === 'fixed' ? Math.round(f.qty * f.rate * 100) / 100 : 0);
 export function totals(p: Pick<Proposal, 'items' | 'gst'>) {
-  const subtotal = p.items.reduce((sum, it) => sum + it.fees.reduce((s, f) => s + feeAmount(f), 0), 0);
-  const gst = Math.round(subtotal * p.gst) / 100;
+  const fees = p.items.flatMap((it) => it.fees);
+  const subtotal = fees.reduce((s, f) => s + feeAmount(f), 0);
+  // GST is added only on fees that do not already include it.
+  const gst = Math.round(fees.filter((f) => !f.gstIncl).reduce((s, f) => s + feeAmount(f), 0) * p.gst) / 100;
   return { subtotal, gst, total: subtotal + gst, unpriced: p.items.reduce((n, it) => n + it.fees.filter((f) => f.kind === 'fixed' && !f.rate).length, 0) };
 }
 export const rupees = (n: number) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n);
@@ -229,7 +248,23 @@ function cleanFee(raw: Record<string, unknown>): Fee {
     rate: kind === 'fixed' ? num(raw.rate) : 0,
     rateText: kind === 'variable' ? str(raw.rateText, 60) : '',
     amountText: kind === 'variable' ? str(raw.amountText, 60) || 'As agreed' : '',
+    ...(raw.gstIncl === true || raw.gstIncl === 'on' ? { gstIncl: true } : {}),
   };
+}
+const cleanStreams = (v: unknown): Stream[] =>
+  (Array.isArray(v) ? v : []).slice(0, 12).map((s) => ({ title: str((s as Stream)?.title, 120), points: lines((s as Stream)?.points, 12, 400) })).filter((s) => s.title);
+
+export { parseStreams, streamsText } from './pr-text';
+// The "what we do" lines of a block for layouts that have no work-stream cards (the Word file, tasks, plain text).
+export const doesLines = (it: Pick<Block, 'does' | 'streams'>) => [...(it.streams ?? []).map((s) => `**${s.title}.** ${s.points.join(' ')}`), ...it.does];
+// How a block is charged, in a word or two.
+export function chargeLabel(it: Pick<Block, 'fees' | 'label'>) {
+  if (it.label) return it.label;
+  const f = it.fees[0];
+  if (!f) return 'Scope';
+  if (f.kind === 'free') return 'Free of cost';
+  if (f.kind === 'variable') return /success/i.test(`${f.description} ${f.basis}`) ? 'Success fee' : /saving/i.test(`${f.description} ${f.basis}`) ? 'Share of savings' : 'Variable fee';
+  return /month/i.test(f.basis) ? 'Retainer' : 'Fixed fee';
 }
 function cleanBlockish(raw: Record<string, unknown>) {
   const title = str(raw.title, 120);
@@ -246,6 +281,9 @@ function cleanBlockish(raw: Record<string, unknown>) {
     included: lines(raw.included, 20, 300),
     actuals: lines(raw.actuals, 20, 300),
     clientGives: lines(raw.clientGives, 12, 300),
+    ...(cleanStreams(raw.streams).length ? { streams: cleanStreams(raw.streams) } : {}),
+    ...(str(raw.lead, 600) ? { lead: str(raw.lead, 600) } : {}),
+    ...(str(raw.label, 40) ? { label: str(raw.label, 40) } : {}),
   };
 }
 const cleanLines = (v: unknown, max = 20): Line[] =>
@@ -295,6 +333,7 @@ export async function saveIssuer(me: User, raw: Record<string, unknown>) {
     address: str(raw.address, 300),
     web: str(raw.web, 80),
     email: str(raw.email, 120),
+    phone: str(raw.phone, 40),
     accent: /^[0-9a-fA-F]{6}$/.test(accent) ? accent.toUpperCase() : '178A52',
     logo,
     refPrefix: str(raw.refPrefix, 10).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'PR',
@@ -352,8 +391,9 @@ export async function createProposal(me: User, client: string, issuerId: string,
     intro: type?.intro ?? `With reference to our discussions, we are pleased to submit our techno-commercial offer for the work set out below.`,
     background: '',
     items: chosen.map(itemOf),
-    why: issuer.why,
-    terms: issuer.terms,
+    why: type ? [] : issuer.why,
+    terms: type ? type.terms : issuer.terms,
+    ...(type ? { keyTerms: type.keyTerms } : {}),
     gst: 18,
     validity: 30,
     createdById: me.id,
@@ -391,7 +431,11 @@ export async function saveProposal(me: User, raw: Record<string, unknown>) {
     status,
     date: /^\d{4}-\d{2}-\d{2}$/.test(str(raw.date, 10)) ? str(raw.date, 10) : old.date,
     toName: str(raw.toName, 200),
+    attn: str(raw.attn, 120),
     toAddress: str(raw.toAddress, 400),
+    subject: str(raw.subject, 300),
+    tag: str(raw.tag, 60),
+    keyTerms: cleanLines(raw.keyTerms, 4),
     kind: str(raw.kind, 60),
     title: str(raw.title, 200) || 'Proposal',
     titleTail: str(raw.titleTail, 200),

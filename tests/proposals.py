@@ -38,7 +38,7 @@ with sync_playwright() as p:
     for t in ['PPA due diligence', 'RE100 roadmap', 'ABT metering and data loggers']: pg.locator('.pr-tick', has_text=t).locator('input').check()
     pg.click('button:has-text("Make the proposal")'); pg.wait_for_url(re.compile(r'/proposals/[0-9a-f]{12}$'))
     pid = pg.url.rsplit('/', 1)[1]
-    check('P06 the editor opens with the three stages in library order', pg.locator('.pr-stage .pr-no').all_inner_texts() == ['Stage 1', 'Stage 2', 'Stage 3'] and pg.locator('.pr-stage input').first.input_value() == 'PPA due diligence')
+    check('P06 the editor opens with the three stages in library order', pg.locator('.pr-stage .pr-no').all_inner_texts() == ['Part A', 'Part B', 'Part C'] and pg.locator('.pr-stage input').first.input_value() == 'PPA due diligence')
     check('P07 reference made from the prefix, client initials and financial year', re.match(r'JW/RG/2026-27/001 · v1', pg.inner_text('.pr-ref')), pg.inner_text('.pr-ref'))
     check('P08 the new client was added to the app', any(f['name'] == 'Ralson Group' for f in state()['folders']))
     check('P09 unpriced fees are flagged', '1 fixed fee has no rate yet' in pg.inner_text('.pr-total'), pg.inner_text('.pr-total'))
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     # Claude drafts the opening
     pg.fill('.pr-claude textarea', 'Four units, 18,300 kVA contract demand in Punjab and MP.')
     pg.click('button:has-text("Draft the opening with Claude")'); pg.wait_for_selector('.pr-claude .pr-hint', timeout=20000); saved(pg)
-    check('P16 Claude fills title, background and key figures from the notes', op.locator('label', has_text='Title').first.locator('input').input_value() == 'Open access for M/s Ralson Group (Ralson Tyres).' and '18,300 kVA' in op.locator('label', has_text='Background').locator('textarea').input_value() and pg.locator('input[aria-label="Figure 1 value"]').input_value() == '18,300 kVA', op.locator('label', has_text='Title').first.locator('input').input_value())
+    check('P16 Claude fills title, background and key figures from the notes', op.locator('label', has_text='Title').first.locator('input').input_value() == 'Open access for M/s Ralson Group (Ralson Tyres).' and '18,300 kVA' in op.locator('label', has_text='Second paragraph').locator('textarea').input_value() and pg.locator('input[aria-label="Figure 1 value"]').input_value() == '18,300 kVA', op.locator('label', has_text='Title').first.locator('input').input_value())
 
     # Word
     with pg.expect_download() as d: pg.click('button:has-text("Download Word")')
@@ -82,7 +82,7 @@ with sync_playwright() as p:
     # PDF page
     with ctx.expect_page() as np: pg.click('button:has-text("Download PDF")')
     pdfpg = np.value; pdfpg.wait_for_load_state()
-    check('P19 the PDF page opens laid out for A4, with the totals', 'Total with GST' in pdfpg.inner_text('article') and pdfpg.locator('.lh img').count() == 1 and pdfpg.url.endswith(f'/api/proposals/{pid}/pdf'))
+    check('P19 the PDF page opens laid out for A4, with the commercial offer and its total', 'COMMERCIAL OFFER' in pdfpg.inner_text('article').upper() and 'Total ₹' in pdfpg.inner_text('article') and pdfpg.locator('.scr.head img').count() == 1 and pdfpg.url.endswith(f'/api/proposals/{pid}/pdf'))
     pdfpg.close()
     pdf = pg.request.get(f'{B}/api/proposals/{pid}/pdf?noprint')
     pdfpage = ctx.new_page(); pdfpage.goto(f'{B}/api/proposals/{pid}/pdf?noprint'); pdfpage.pdf(path='/tmp/pr-test.pdf', format='A4', print_background=True)

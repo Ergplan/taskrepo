@@ -1,0 +1,30 @@
+# The Satya Renewables proposal as data, in the app's own fields.
+SATYA = dict(
+  toName='Satya Renewables Private Limited', attn='Shri Alok Gupta', toAddress='', tag='Jhansi 130 MW AC', date='2026-12-24',
+  kind='Techno-commercial proposal', title='130 MW AC solar park, Jhansi, Uttar Pradesh', titleTail='',
+  subject='Techno-commercial proposal for a retainer engagement on the 130 MW AC solar park at Jhansi, Uttar Pradesh',
+  salutation='Dear Sir,',
+  intro='Thank you for the discussions with our team on the support Satya Renewables Private Limited requires for its solar park in Jhansi, Uttar Pradesh. Following those discussions, we are pleased to submit this techno-commercial proposal for a retainer engagement with JouleWise Advisory Services Pvt. Ltd.',
+  background='Satya Renewables is setting up a 130 MW AC solar park in Jhansi. The engagement has two parts: an energy advisory retainer for 12 months, and a success fee for sale of power.',
+  summary='',
+  stats=[dict(value='130 MW AC', label='Solar park, Jhansi', note=''), dict(value='12 months', label='Advisory retainer', note=''), dict(value='₹3 lakh', label='Per month, plus GST', note=''), dict(value='₹9 lakh', label='Per MW DC, incl. GST, on sale of power', note='')],
+  keyTerms=[dict(title='Retainer / In advance', text='The retainer is payable in advance. JouleWise raises the invoice on the 1st of every month.'), dict(title='Termination / 15 days', text="Either party may terminate by giving 15 days' written notice. Satya Renewables pays for all services rendered up to the date of termination.")],
+  items=[
+    dict(area='Retainers', title='Energy advisory retainer', timing='12 months', label='Retainer',
+      lead='JouleWise supports Satya Renewables for 12 months across four work streams, from vendor selection to commissioning, funding and sale of power.',
+      receives='Twelve months of support in four work streams: procurement, design vetting and PMC; debt syndication; C&I proposals for solar and BESS; and BESS selection.',
+      does=[], streams=[
+        dict(title='Procurement, design vetting and PMC', points=['Selection of the EPC contractor, solar modules and inverters against market benchmark rates.', "PVsyst analysis of the plant's energy generation.", 'Vetting of the plant design submitted by the EPC contractor.', 'Project management consultancy (PMC) during construction: daily monitoring of plant development against the EPC and vendor contracts, until commissioning.']),
+        dict(title='Debt syndication', points=['Preparation of a bankable detailed project report (DPR) with a detailed financial model.', 'Filing of the loan application with multiple lending agencies.']),
+        dict(title='C&I proposals for solar and BESS', points=['Working out the landed cost of power in Uttar Pradesh for industrial clients.', 'Preparation of proposals for solar and BESS for commercial and industrial (C&I) supply.', 'Sending the proposals to industrial clients.']),
+        dict(title='BESS selection', points=['BESS analysis for the project.', 'Selection of the battery energy storage system (BESS).', 'Memorandum of understanding (MoU) with the BESS supplier.'])],
+      fees=[dict(kind='fixed', description='Energy advisory retainer', basis='Per month', qty=12, rate=300000)],
+      payment=['In advance. Invoice on the 1st of every month.'], included=[], clientGives=[],
+      actuals=['Liaisoning cost is excluded from this proposal', 'Travel and stay for visits to the Jhansi site, or to any location outside Delhi, are payable at actuals']),
+    dict(area='Retainers', title='Success fee for sale of power', timing='', label='Success fee',
+      receives='A success fee on sale of power from the solar park. It includes legal advice for drafting the PPA and SHA.',
+      does=['A success fee of ₹9 lakh per MW DC, including GST, applies on sale of power from the solar park.', "The fee includes legal advice for drafting the power purchase agreement (PPA) and the shareholders' agreement (SHA).", 'The fee is charged on the MW DC capacity for which the PPA is signed.'],
+      fees=[dict(kind='variable', description='Success fee for sale of power', basis='Per MW DC', rateText='₹9 lakh', amountText='As agreed', gstIncl=True)],
+      payment=['Invoice on signing of each PPA, on the MW DC capacity covered.'], included=['Includes legal advice for drafting the PPA and SHA'], clientGives=[], actuals=[]),
+  ],
+)

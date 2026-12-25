@@ -63,6 +63,7 @@
 .pr-hint { font-size: 13px; color: var(--ink-muted); }
 .pr-hint a { color: var(--accent); }
 .pr-main { display: grid; gap: 16px; min-width: 0; }
+.pr-main > * { min-width: 0; }
 .pr-card { display: grid; gap: 12px; padding: 20px 22px; border-radius: 22px; min-width: 0; }
 .pr-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .pr-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -77,8 +78,15 @@
 .pr-move { display: flex; gap: 4px; margin-left: auto; }
 .pr-label { font-size: 13px; font-weight: 500; color: var(--ink-muted); }
 .pr-fees { display: grid; gap: 6px; }
-.pr-fee { display: grid; grid-template-columns: 62px 124px minmax(160px, 2.4fr) minmax(90px, 1.2fr) 70px minmax(100px, 1fr) minmax(96px, auto) 34px; gap: 6px; align-items: center; }
-.pr-blockform .pr-fee { grid-template-columns: 124px minmax(160px, 2.4fr) minmax(90px, 1.2fr) 70px minmax(100px, 1fr) 34px; }
+/* A fee line wraps to the width it has (the editor is narrower with the preview beside it). */
+.pr-fee { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pr-fee > * { flex: 1 1 96px; min-width: 0; }
+.pr-fee .pr-feeno { flex: 0 0 56px; }
+.pr-fee select { flex: 0 0 124px; }
+.pr-fee .pr-desc { flex: 3 1 200px; }
+.pr-fee input[type=number][aria-label="Quantity"] { flex: 0 0 70px; }
+.pr-fee .pr-amt { flex: 0 0 auto; min-width: 84px; }
+.pr-fee .pr-gst, .pr-fee > button { flex: 0 0 auto; }
 .pr-fee .pr-desc { min-width: 0; }
 .pr-feeno { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
 .pr-amt { font-variant-numeric: tabular-nums; font-size: 14px; text-align: right; }
@@ -113,9 +121,6 @@
 @media (max-width: 1100px) {
   .pr-cols { grid-template-columns: 1fr; }
   .pr-lib { position: static; max-height: none; }
-  .pr-fee { grid-template-columns: 1fr 1fr; }
-  .pr-fee .pr-desc { grid-column: 1 / -1; }
-  .pr-blockform .pr-fee { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 720px) {
   .pr-row, .pr-grid2, .pr-grid3, .pr-stat, .pr-line, .pr-sig, .pr-blockrow { grid-template-columns: 1fr; }
@@ -132,3 +137,15 @@
 .pr-type:focus-visible { outline: 2px solid #3563d9; outline-offset: 2px; }
 .pr-asks { padding: 12px 16px; border-radius: 14px; background: rgba(53, 99, 217, .06); font-size: 14px; }
 .pr-asks ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
+
+/* The editor with the printed page beside it. */
+.pr-cols.withprev { grid-template-columns: 250px minmax(0, 1fr) minmax(380px, 40%); }
+.pr-prev { position: sticky; top: 16px; height: calc(100dvh - 32px); border-radius: 18px; overflow: hidden; border: 1px solid rgba(15, 23, 42, .12); background: #f7f5f0; }
+.pr-prev iframe { width: 100%; height: 100%; border: 0; display: block; }
+.pr-gst { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; margin: 0; }
+.pr-gst input { width: auto; min-height: 0; }
+.pr-ws { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.5; }
+@media (max-width: 1280px) {
+  .pr-cols.withprev { grid-template-columns: minmax(0, 1fr); }
+  .pr-cols.withprev .pr-prev { position: static; height: 80dvh; order: -1; }
+}

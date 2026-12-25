@@ -67,7 +67,7 @@ export async function makeTasks(id: string, assigneeId: string, due: string): Pr
     const made: string[] = [];
     for (const [i, it] of p.items.entries()) {
       const fields = ops.checkFields({ title: `${it.title} (${p.ref}, stage ${i + 1})`, details: [it.receives && `Deliverable: ${it.receives}`, it.timing && `Timing: ${it.timing}`].filter(Boolean).join('\n'), assigneeId, priority: 'normal', due, project: p.client }, state);
-      const steps = it.does.map((d) => d.replace(/\*\*/g, '').replace(/^([^.]{3,60})\.\s.*$/, '$1')).slice(0, 20);
+      const steps = pr.doesLines(it).map((d) => d.replace(/\*\*/g, '').replace(/^([^.]{3,60})\.\s.*$/, '$1')).slice(0, 20);
       made.push((await ops.createTask(me, fields, steps)).id);
     }
     await pr.setTasks(id, made);
@@ -93,7 +93,7 @@ export async function saveIssuer(data: Record<string, unknown>): Promise<Out> {
 
 // Claude writes the client-specific parts (title, summary, opening, background, key figures) from the notes given
 // and the blocks ticked. Nothing is saved: the editor fills the boxes and the person changes what they like.
-export type Draft = { title: string; titleTail: string; summary: string; intro: string; background: string; stats: pr.Stat[] };
+export type Draft = { title: string; titleTail: string; summary: string; subject: string; intro: string; background: string; stats: pr.Stat[] };
 export async function draftWithClaude(id: string, notes: string): Promise<{ ok: true; draft: Draft } | { ok: false; error: string }> {
   await requireUser();
   if (!agentOn()) return { ok: false, error: 'Claude is not switched on. An admin adds ANTHROPIC_API_KEY on Vercel.' };
@@ -104,8 +104,8 @@ export async function draftWithClaude(id: string, notes: string): Promise<{ ok: 
   const sys = 'PROPOSAL-DRAFT. You write the client-specific opening of an Indian energy consultancy\'s techno-commercial proposal. ' +
     'Use plain, specific business English in the style of a short formal letter. Use only facts given in the notes or the scope; never invent figures, names or savings. ' +
     'If the notes give no figures, return an empty stats list. Answer with one JSON object only, no other text, with keys: ' +
-    'title (the first half of the headline, under 70 characters, e.g. "RE100 open access for Ralson\'s Punjab and MP units."), ' +
-    'titleTail (the second half, the outcome, under 70 characters), summary (one or two sentences on what the proposal covers), ' +
+    'title (the headline, under 60 characters, naming the site or the work, e.g. "130 MW AC solar park, Jhansi" or "RE100 open access, Punjab and MP units"), ' +
+    'subject (the subject line of the letter: one sentence that starts with the kind of proposal and names the site or work), ' +
     'intro (the opening paragraph after "Dear Sir," referring to discussions, 2 to 4 sentences), background (one or two short paragraphs on the client\'s situation from the notes; empty if the notes say nothing), ' +
     'stats (up to 4 objects {label, value, note} with key figures from the notes).';
   const user = `Issuer: ${issuer?.legal ?? ''}\nClient: ${p.toName || p.client}\nProposal kind: ${p.kind}\nScope ticked:\n${scope || '(none yet)'}\n\nNotes from the team:\n${notes.slice(0, 6000) || '(none)'}`;
@@ -127,7 +127,7 @@ export async function draftWithClaude(id: string, notes: string): Promise<{ ok: 
     return {
       ok: true,
       draft: {
-        title: s(json.title, 200), titleTail: s(json.titleTail, 200), summary: s(json.summary, 1200), intro: s(json.intro, 4000), background: s(json.background, 8000),
+        title: s(json.title, 200), titleTail: '', summary: '', subject: s(json.subject, 300), intro: s(json.intro, 4000), background: s(json.background, 8000),
         stats: (Array.isArray(json.stats) ? json.stats : []).slice(0, 4).map((x) => ({ label: s(x?.label, 40), value: s(x?.value, 30), note: s(x?.note, 80) })),
       },
     };
