@@ -159,4 +159,25 @@ check('T10 an unknown kind is refused', x.err && x.text.includes('The kinds of p
 const newPage = await asha.get('/proposals/new?type=trading');
 const tickedIds = [...newPage.html.matchAll(/<input type="checkbox" name="block" checked="" value="([^"]+)"|<input type="checkbox" name="block" value="([^"]+)" checked=""/g)].length;
 check('T13 the New proposal page offers the three kinds, and choosing one pre-ticks its blocks', ['Retainer', 'Power trading on a share of savings', 'RE100 consultancy, by milestones', 'Build it from blocks', 'Have these ready'].every((t) => newPage.html.includes(t)) && tickedIds === 3, `ticked ${tickedIds}`);
+
+// ---- the house design through the connector: cover, work streams, key terms
+{ // the retainers put back by the top-up test above have no amount: set the standard fee as an admin would
+  const lib = JSON.parse(fsx.readFileSync(libFile, 'utf8'));
+  for (const b of lib.blocks) for (const f of b.fees) if (f.kind === 'fixed' && !f.rate) f.rate = 150000;
+  fsx.writeFileSync(libFile, JSON.stringify(lib));
+}
+x = await tool('create_proposal', { client: 'Moon Beverages', letterhead: 'jouleWise', type: 'retainer', blocks: ['Energy advisory retainer'], to_name: 'Moon Beverages Private Limited', kind_attn: 'Shri R. Mehta', to_address: 'Dasna, Ghaziabad 201015', subject: 'Techno-commercial proposal for a retainer engagement on the Dasna plant', strip_words: 'Dasna plant', title: 'Energy advisory, Dasna plant' });
+const did = (x.text.match(/\(id ([0-9a-f]+)\)/) ?? [])[1];
+check('D01 a proposal is made with its Kind Attn, subject and the words for the page strip', !x.err && x.text.includes('Kind Attn: Shri R. Mehta') && x.text.includes('Subject: Techno-commercial proposal for a retainer engagement on the Dasna plant') && x.text.includes('PROPOSAL / Moon Beverages / Dasna plant'), x.text.slice(0, 400));
+check('D02 it starts with the standard key terms and terms and conditions of a retainer', x.text.includes('Key terms: Retainer / In advance') && x.text.includes('Terms and conditions: 14 standard clauses') && x.text.includes('Checks: no errors.'), x.text.split('Key terms:')[1]?.slice(0, 300));
+x = await tool('rewrite_block', { proposal: did, block: '1', charge_label: 'Retainer', lead: 'JouleWise supports Moon Beverages for 12 months across two work streams.', work_streams: [{ title: 'Bills and tariff', points: ['Check each electricity bill against the tariff order.', 'Point out errors and avoidable charges.'] }, { title: 'Regulatory watch', points: ['Track orders that affect the Dasna plant.'] }], does: [] });
+check('D03 a part is given an opening sentence and work streams, each with its points', !x.err && x.text.includes('Work streams:') && x.text.includes('1. Bills and tariff') && x.text.includes('- Point out errors and avoidable charges.') && x.text.includes('2. Regulatory watch') && x.text.includes('Lead: JouleWise supports Moon Beverages'), x.text.split('Block 1')[1]?.slice(0, 400));
+x = await tool('edit_proposal_text', { proposal: did, headline_figures: [{ value: '12 months', label: 'Advisory retainer' }, { value: '₹1.5 lakh', label: 'Per month, plus GST' }], key_terms: [{ title: 'Retainer / In advance', text: 'The retainer is payable in advance, on the 1st of every month.' }] });
+check('D04 headline figures and key terms are set', !x.err && x.text.includes('Headline figures: 12 months (Advisory retainer); ₹1.5 lakh (Per month, plus GST)') && x.text.includes('Key terms: Retainer / In advance: The retainer is payable in advance, on the 1st of every month.') && x.text.includes('Checks: no errors.'), x.text.split('Headline figures:')[1]?.slice(0, 200) + x.text.split('Checks:')[1]?.slice(0, 200));
+x = await tool('edit_proposal_text', { proposal: did, headline_figures: [{ value: '₹1 lakh', label: 'Per month, plus GST' }] });
+check('D05 a headline fee that is not the proposal\'s own fee is caught', x.text.includes('ERROR Headline figure "₹1 lakh" is not a fee in this proposal'), x.text.split('Checks:')[1]?.slice(0, 200));
+await tool('edit_proposal_text', { proposal: did, headline_figures: [{ value: '12 months', label: 'Advisory retainer' }, { value: '₹1.5 lakh', label: 'Per month, plus GST' }] });
+const page3 = await asha.get(`/api/proposals/${did}/pdf?noprint=1`);
+const want3 = ['Kind Attn: Shri R. Mehta', 'Energy advisory, Dasna plant', 'Techno-commercial proposal for a retainer engagement on the Dasna plant', 'Work stream', 'Bills and tariff', 'Regulatory watch', 'Commercial offer', '₹1.5 lakh', 'per month', 'Extra, as applicable', 'Key terms', 'Terms and conditions', 'Accepted for', 'Moon Beverages Private Limited'];
+check('D06 the printed page of a proposal made through Claude has the cover, work streams, commercial offer, key terms and terms', page3.status === 200 && want3.every((w) => page3.html.replace(/&#39;/g, "'").includes(w)) && !/\{(client|issuer|validity)\}/.test(page3.html.split('<article')[1] ?? ''), want3.filter((w) => !page3.html.includes(w)).join(' | '));
 done();
