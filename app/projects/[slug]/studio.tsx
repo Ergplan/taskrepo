@@ -69,7 +69,7 @@ function Drawing({ c, d, l, part }: { c: Ctx; d: SDesign; l: Layout; part: strin
             {byDepth(bessEls).map((q, i) => <g key={i}>{box(q.x, q.y, (l.bess.w / yc) * 0.8, (l.bess.h / yr) * 0.7, H, tall * 0.45, `bess${part === 'bess' ? ' on' : ''}`)}</g>)}
           </a>
         )}
-        <g className="north" transform={`translate(${(x1 - span * 0.04).toFixed(1)} ${(y0 + span * 0.1).toFixed(1)})`}>
+        <g className="north" transform={`translate(${(x1 - span * 0.14).toFixed(1)} ${(y0 + span * 0.1).toFixed(1)})`}>
           <line x1="0" y1="0" x2={(C * span * 0.07).toFixed(1)} y2={(-0.5 * span * 0.07).toFixed(1)} />
           <text x={(C * span * 0.085).toFixed(1)} y={(-0.5 * span * 0.085).toFixed(1)} fontSize={(span * 0.03).toFixed(1)}>N</text>
         </g>
