@@ -42,6 +42,8 @@ fresh RESEND_API_KEY=local-test-x MAIL_API_URL=http://127.0.0.1:3222/emails APP_
 pkill -f mockdrive; (node $T/mockdrive.mjs > /tmp/mockdrive.log 2>&1 &); sleep 2
 fresh GOOGLE_DRIVE_KEY=$(base64 -w0 /tmp/drive-key.json) GOOGLE_DRIVE_ID=testdrive DRIVE_API_URL=http://127.0.0.1:3444; seed 2; run files python3 $T/files.py
 pkill -f mockdrive
+run studio-unit env APP=/home/claude/tasks-app node --experimental-strip-types $T/studio-unit.mjs
+fresh X=1; seed 2; run studio python3 $T/studio.py
 fresh X=1; run tidy node $T/tidy.mjs
 fresh X=1; run logic node $T/logic.mjs
 fresh X=1; seed 8; run formfresh python3 $T/formfresh.py

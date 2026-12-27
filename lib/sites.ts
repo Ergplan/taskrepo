@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { State, User } from './data';
 import { Conflict, readDoc, writeDoc } from './store';
+import type { Design } from './studio';
 
 // Project sites: one page per project where its own team plans and runs the work.
 // Only the people on a project (its lead, its members, the client's own people an admin added, and admins) can open it.
@@ -30,7 +31,7 @@ export type Table = { id: string; streamId: string; title: string; cols: string[
 export type Site = {
   id: string; slug: string; name: string; client: string; place: string; about: string; leadId: string; memberIds: string[];
   start: string; end: string; streams: Stream[]; acts: Activity[]; dates: KeyDate[]; tasks: STask[]; log: Entry[]; createdAt: number;
-  files?: SFile[]; pending?: Pending[]; folders?: { root: string; streams: Record<string, string> }; tables?: Table[];
+  files?: SFile[]; pending?: Pending[]; folders?: { root: string; streams: Record<string, string> }; tables?: Table[]; designs?: Design[];
 };
 type All = { sites: Site[]; seeded: string[] };
 export type Seat = 'admin' | 'lead' | 'member' | 'client' | 'none';

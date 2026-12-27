@@ -4,7 +4,7 @@ import { ACT_LABEL, type ActState, longDate, progressOf, type Activity, type Sea
 
 // What every part of a project page needs: the project, who is looking and from which seat, and where "back" is.
 export type Ctx = { site: Site; seat: Seat; me: User; state: State; today: string; here: string; name: (id: string) => string; people: User[]; edit: string };
-export type Where = { tab?: string; view?: string; m?: string; task?: string; act?: string; show?: string; edit?: string };
+export type Where = { tab?: string; view?: string; m?: string; task?: string; act?: string; show?: string; edit?: string; d?: string; part?: string; gear?: string };
 
 export function link(site: Site, w: Where = {}) {
   const q = new URLSearchParams(Object.entries(w).filter(([, v]) => v) as [string, string][]).toString();

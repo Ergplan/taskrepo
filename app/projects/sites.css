@@ -186,6 +186,41 @@
 .ps-box { scroll-margin-top: 20px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* Design studio */
+.ps-iso { display: grid; gap: 8px; padding: 14px; --i-mod: #1f4fa8; --i-inv: #e08a1e; --i-sub: #5b6a80; --i-bess: #1b8a57; }
+.ps-iso svg { width: 100%; max-height: 640px; }
+.ps-iso svg * { vector-effect: none; }
+.ps-iso polygon, .ps-iso line { stroke: rgba(23, 38, 59, 0.55); stroke-width: calc(var(--sw) * 1px); stroke-linejoin: round; }
+.ps-iso .land { fill: #e7dcc0; }
+.ps-iso .land.on { stroke: var(--accent); stroke-width: calc(var(--sw) * 4px); }
+.ps-iso .wall { fill: #cfd6e0; }
+.ps-iso .spare { fill: none; stroke-dasharray: calc(var(--sw) * 6px) calc(var(--sw) * 5px); }
+.ps-iso .mod .top { fill: var(--i-mod); }
+.ps-iso .mod .south { fill: #163a7c; }
+.ps-iso .mod .east { fill: #0f2c61; }
+.ps-iso .mod line { stroke: rgba(255, 255, 255, 0.45); }
+.ps-iso .inv .top { fill: var(--i-inv); } .ps-iso .inv .south { fill: #b86c12; } .ps-iso .inv .east { fill: #96570c; }
+.ps-iso .sub .top { fill: #8b98ab; } .ps-iso .sub .south { fill: var(--i-sub); } .ps-iso .sub .east { fill: #445167; }
+.ps-iso .bess .top { fill: #3fb27c; } .ps-iso .bess .south { fill: var(--i-bess); } .ps-iso .bess .east { fill: #146b43; }
+.ps-iso .pad { fill: rgba(27, 138, 87, 0.18); stroke-dasharray: calc(var(--sw) * 4px) calc(var(--sw) * 3px); }
+.ps-iso a { cursor: pointer; }
+.ps-iso a:hover polygon.top, .ps-iso a:focus-visible polygon.top, .ps-iso g.on polygon.top { stroke: #fff; stroke-width: calc(var(--sw) * 3px); }
+.ps-iso a:hover .land { fill: #efe6cf; }
+.ps-iso .north line { stroke: var(--ink); stroke-width: calc(var(--sw) * 3px); }
+.ps-iso .north text { fill: var(--ink); font-weight: 600; }
+.g-legend .k.mod { background: var(--i-mod, #1f4fa8); } .g-legend .k.inv { background: #e08a1e; } .g-legend .k.sub { background: #5b6a80; } .g-legend .k.bess { background: #1b8a57; }
+.g-legend .k.spare { background: transparent; border: 1px dashed var(--ink-muted); }
+.ps-grid tr.on > * { background: var(--accent-soft); }
+.ps-box h4 { margin-top: 6px; font-size: 14.5px; font-weight: 600; }
+.ps-land, .ps-mark { display: grid; gap: 10px; }
+.ps-pic { position: relative; max-width: 900px; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; cursor: crosshair; }
+.ps-pic img { display: block; width: 100%; }
+.ps-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ps-pic polygon { fill: rgba(37, 99, 217, 0.18); stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.ps-pic circle { fill: var(--accent); stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ps-pic circle.r { fill: var(--warning); }
+.ps-pic line { stroke: var(--warning); stroke-width: 3; vector-effect: non-scaling-stroke; }
+
 /* A client's own person sees the page without the team's left menu */
 .ps-guest { width: min(1180px, 100%); margin: 0 auto; }
 

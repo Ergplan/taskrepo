@@ -8,6 +8,7 @@ import * as ps from '../../lib/sites';
 import { DriveError } from '../../lib/drive';
 import * as pf from '../../lib/site-files';
 import * as pt from '../../lib/site-tables';
+import * as sd from '../../lib/site-studio';
 
 class Stop extends Error {}
 const WEEK = 7 * 864e5;
@@ -248,4 +249,57 @@ export const saveRow = async (form: FormData) => run(form, async (me, state, id)
 export const removeRow = async (form: FormData) => run(form, async (me, state, id) => {
   await pt.removeRow(id, me, state, text(form, 'table'), text(form, 'row'));
   return 'Row removed.';
+});
+
+// The design studio
+const usedGear = async (state: State, id: string) => (await ps.allSites(state)).some((s) => (s.designs ?? []).some((d) => [d.moduleId, d.inverterId, d.bessId].includes(id)));
+export async function addDesign(form: FormData) {
+  const { me, state } = await who();
+  const back = backOf(form);
+  let to = '';
+  try {
+    const { out, site } = await sd.addDesign(text(form, 'site'), me, state, fields(form), await sd.gearList());
+    to = `/projects/${site.slug}?tab=design&d=${out.id}&part=land&done=${encodeURIComponent('Design started. Give its land first.')}`;
+  } catch (e) {
+    if (e instanceof ps.Refused) go(back, 'error', e.message);
+    throw e;
+  }
+  redirect(to);
+}
+export const saveDesign = async (form: FormData) => run(form, async (me, state, id) => {
+  const raw = fields(form);
+  for (const k of ['site', 'back', 'id']) delete raw[k];
+  await sd.saveDesign(id, me, state, text(form, 'id'), raw, await sd.gearList());
+  return 'Design updated.';
+});
+export const landRect = async (form: FormData) => run(form, async (me, state, id) => {
+  const l = Number(text(form, 'length')), w = Number(text(form, 'width'));
+  if (!(l >= 5 && l <= 20000 && w >= 5 && w <= 20000)) throw new Stop('Give the length and width in metres, each from 5 to 20,000.');
+  await sd.setLand(id, me, state, text(form, 'id'), { source: 'rect', points: [[0, 0], [l, 0], [l, w], [0, w]] });
+  return 'Land set from its length and width.';
+});
+export const shareDesign = async (form: FormData) => run(form, async (me, state, id) => {
+  const on = text(form, 'shared') === '1';
+  const { out } = await sd.shareDesign(id, me, state, text(form, 'id'), on);
+  return on ? `${out.name} is now shared with the client.` : `${out.name} is no longer shared with the client.`;
+});
+export async function removeDesign(form: FormData) {
+  const { me, state } = await who();
+  const back = backOf(form);
+  let slug = '';
+  try {
+    slug = (await sd.removeDesign(text(form, 'site'), me, state, text(form, 'id'))).site.slug;
+  } catch (e) {
+    if (e instanceof ps.Refused) go(back, 'error', e.message);
+    throw e;
+  }
+  redirect(`/projects/${slug}?tab=design&done=${encodeURIComponent('Design removed.')}`);
+}
+export const saveGear = async (form: FormData) => run(form, async (me, state) => {
+  const g = await sd.saveGear(me, state, fields(form));
+  return `${g.make} ${g.model} saved.`;
+});
+export const removeGear = async (form: FormData) => run(form, async (me, state) => {
+  await sd.removeGear(me, state, text(form, 'id'), await usedGear(state, text(form, 'id')));
+  return 'Entry removed from the equipment list.';
 });

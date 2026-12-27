@@ -11,6 +11,8 @@ import { type Ctx, Empty, Ids, link, Meter, pct, when } from './bits';
 import { Files } from './files';
 import { filesOf } from '../../../lib/site-files';
 import { Plan } from './plan';
+import { Studio } from './studio';
+import { designsOf } from '../../../lib/site-studio';
 import { StreamTab, Tasks } from './work';
 import '../sites.css';
 
@@ -206,12 +208,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const everyone = [...state.users, ...state.staff];
   const tabRaw = sp.tab ?? '';
   const stream = tabRaw.startsWith('s-') ? site.streams.find((s) => s.id === tabRaw.slice(2)) : undefined;
-  const tab = stream ? tabRaw : ['plan', 'tasks', 'files', 'people'].includes(tabRaw) ? tabRaw : 'overview';
+  const tab = stream ? tabRaw : ['plan', 'tasks', 'files', 'design', 'people'].includes(tabRaw) ? tabRaw : 'overview';
   const view = sp.view === 'calendar' || sp.view === 'heat' ? sp.view : 'gantt';
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.m ?? '') ? (sp.m as string) : (today < site.start && isDate(site.start) ? site.start : today).slice(0, 7);
   const task = sp.task ?? '';
   const act = sp.act ?? '';
-  const here = link(site, { tab: tab === 'overview' ? '' : tab, view: tab === 'plan' && view !== 'gantt' ? view : '', m: tab === 'plan' && view === 'calendar' ? sp.m : '', show: tab === 'tasks' ? sp.show : '', task: tab === 'tasks' || stream ? task : '' });
+  const here = link(site, { tab: tab === 'overview' ? '' : tab, view: tab === 'plan' && view !== 'gantt' ? view : '', m: tab === 'plan' && view === 'calendar' ? sp.m : '', show: tab === 'tasks' ? sp.show : '', gear: tab === 'design' ? sp.gear : '', task: tab === 'tasks' || stream ? task : '' });
   const edit = /^[0-9a-f]{12}:[0-9a-f]{12}$/.test(sp.edit ?? '') ? (sp.edit as string) : ''; // a table row being changed: table:row
   const c: Ctx = { site, seat, me, state, today, here, edit, people: crew(site, state), name: (id) => everyone.find((u) => u.id === id)?.name ?? (id ? 'Someone' : '') };
   const sum = summary(site, today);
@@ -245,6 +247,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <Link href={link(site, { tab: 'plan' })} aria-current={on('plan')}>Plan</Link>
           <Link href={link(site, { tab: 'tasks' })} aria-current={on('tasks')}>Tasks <span>{sum.open}</span></Link>
           <Link href={link(site, { tab: 'files' })} aria-current={on('files')}>Files <span>{filesOf(site, seat).length}</span></Link>
+          <Link href={link(site, { tab: 'design' })} aria-current={on('design')}>Design studio <span>{designsOf(site, seat).length}</span></Link>
           <p>Work streams</p>
           {site.streams.map((s) => <Link key={s.id} href={link(site, { tab: `s-${s.id}` })} aria-current={on(`s-${s.id}`)}><i>{s.no}</i> {s.title}</Link>)}
           <p>Team</p>
@@ -252,7 +255,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           {mine > 0 && <Link className="ps-mine" href={link(site, { tab: 'tasks', show: 'mine' })}>Your open tasks <span>{mine}</span></Link>}
         </nav>
         <div className="ps-main">
-          {tab === 'plan' ? <Plan c={c} view={view} month={month} open={act} /> : tab === 'tasks' ? <Tasks c={c} show={sp.show ?? ''} open={task} /> : tab === 'people' ? <People c={c} /> : tab === 'files' ? <Files c={c} /> : stream ? <StreamTab c={c} s={stream} open={task} act={act} /> : <Overview c={c} />}
+          {tab === 'plan' ? <Plan c={c} view={view} month={month} open={act} /> : tab === 'tasks' ? <Tasks c={c} show={sp.show ?? ''} open={task} /> : tab === 'people' ? <People c={c} /> : tab === 'files' ? <Files c={c} /> : tab === 'design' ? <Studio c={c} sp={sp} /> : stream ? <StreamTab c={c} s={stream} open={task} act={act} /> : <Overview c={c} />}
         </div>
       </div>
     </div>
