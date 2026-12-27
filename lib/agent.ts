@@ -10,6 +10,8 @@ import { makeLogo } from './logos';
 import { lookalike } from './alike';
 import * as ops from './ops';
 import { call, full, personFrom, taskFrom, tools as shared } from './tools';
+import { callSite, siteTools } from './site-tools';
+import { Refused as SiteRefused } from './sites';
 
 // The in-app agent: Claude, through the Messages API, with the same task tools a person's Claude gets through /mcp.
 // It acts as the signed-in person. Looking things up happens at once; anything that changes a task comes back to the
@@ -68,7 +70,7 @@ const agentOnly = [
     annotations: { readOnlyHint: true },
   },
 ];
-const allTools = [...shared, ...agentOnly].map((t) => {
+const allTools = [...shared, ...siteTools, ...agentOnly].map((t) => {
   if (t.name !== 'create_task') return t;
   const schema = t.inputSchema as { properties: Record<string, unknown>; required: string[] };
   return {
@@ -94,6 +96,7 @@ function system(me: User, state: State) {
     '- Assign a task (top of Tasks): title, who it is for, client (required; + New client… adds one), due date, priority, details, optional weekly or monthly repeat, checklist steps. The person gets an email.',
     '- On a task: Close with update (the assignee, assigner or an admin closes it with what was done; repeating tasks open the next one), Change details (the assigner or an admin: title, client, person, date, priority, details), Start, Add a step, Comments (everyone in the thread is emailed), Ask for help (message a teammate in the app, WhatsApp or Gmail), Ask Claude (this agent), Delete (admins only). After closing, the assigner rates the work in stars and admins give shout-outs, shown to everyone.',
     '- Left menu: Tasks, Clients (a card per client; edit name, logo, colour, or delete it), Activity (what others did that concerns you), Messages (a channel per client plus direct messages, with files), Team (opens a list of people, each showing their open tasks; admins also manage the team and send sign-in links), Ask Claude (you), Account (password, phone, emails, and connecting your own Claude), and Client pages such as Haldiram, open only to people an admin lets in on Client page access.',
+    '- Projects (left menu, /projects): each project has its own page, open only to the people on it: a plan with a Gantt chart, calendar and heat map, key dates and a baseline, work stream tabs with tables, tasks, files on Google Drive and a solar and BESS design studio. Use list_projects and get_project to read a project, and the project task tools to add, close and comment on its tasks. Plans, dates, people, files and designs are changed on the project\'s page. Fees are for admins only and are not available here.',
     '- The Haldiram page (/haldiram) is shared with Haldiram\'s own people: tasks by plant, category and date, with milestones, files, comments, exports and its own sign-in at /haldiram/login.',
     '- Emails go out when a task is assigned, changed, commented on, closed or reopened; nobody gets mail about their own actions.',
     '',
@@ -175,6 +178,7 @@ export function describe(state: State, me: User, name: string, input: Record<str
 // Runs one tool as the person. Errors the person should see come back as text for Claude, marked as errors.
 async function run(me: User, name: string, input: Record<string, unknown>, files: Map<string, FileMeta>): Promise<{ ok: boolean; text: string }> {
   try {
+    if (siteTools.some((t) => t.name === name)) return { ok: true, text: await callSite(me, name, input) };
     if (name === 'team_overview') return { ok: true, text: overview(await getState(), Math.min(365, Math.max(1, Number(input.days) || 30))) };
     if (name === 'read_chat') return { ok: true, text: await readChat(me, input) };
     if (name === 'haldiram_tasks') return { ok: true, text: await haldiram(me, input) };
@@ -202,7 +206,7 @@ async function run(me: User, name: string, input: Record<string, unknown>, files
     }
     return { ok: true, text: await call(me, name, input) };
   } catch (e) {
-    if (e instanceof ops.Refused) return { ok: false, text: e.message };
+    if (e instanceof ops.Refused || e instanceof SiteRefused) return { ok: false, text: e.message };
     console.error('agent: tool failed', name, e);
     return { ok: false, text: 'That did not work because of a problem in the app. Try again in a moment.' };
   }

@@ -58,6 +58,7 @@ with sync_playwright() as p:
     proj = next((f for f in folders.values() if f['name'] == 'Satya Renewables' and f['parents'] == ['testdrive']), None)
     ws = folders.get(dwg['parents'][0]) if dwg else None
     check('F03 it sits in the shared drive under the project\'s folder, inside the work stream\'s folder', bool(proj and ws) and ws['name'] == '1. Procurement, design vetting and PMC' and ws['parents'] == [proj['id']] and csv['parents'] == dwg['parents'], [f['name'] for f in folders.values()])
+    ravi.locator('.ps-files li').nth(1).wait_for(timeout=15000)  # the list redraws a moment after the last piece is saved
     t = ravi.inner_text('.ps-main')
     check('F04 the Files tab lists both files with size, who added them and where', 'Jhansi site layout rev2.dwg' in t and '9.0 MB' in t and 'benchmark rates.csv' in t and 'added by Ravi Files' in t and '2 files' in t and 'Team only' in t, t[:500])
 

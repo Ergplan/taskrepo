@@ -10,6 +10,7 @@ import { DriveError } from '../../lib/drive';
 import * as pf from '../../lib/site-files';
 import * as pt from '../../lib/site-tables';
 import * as sd from '../../lib/site-studio';
+import * as fee from '../../lib/site-fees';
 
 class Stop extends Error {}
 const WEEK = 7 * 864e5;
@@ -303,4 +304,22 @@ export const removeGear = async (form: FormData) => run(form, async (me, state) 
 export const setBaseline = async (form: FormData) => run(form, async (me, state, id) => {
   const { out } = await ps.setBaseline(id, me, state);
   return `Baseline set from the dates of ${out} ${out === 1 ? 'activity' : 'activities'}. Changes from now show as slippage.`;
+});
+
+// Fees: admins only (lib/site-fees.ts checks the seat on every change)
+export const saveFeeTerms = async (form: FormData) => run(form, async (me, state, id) => {
+  await fee.saveTerms(id, me, state, fields(form));
+  return 'Fee terms saved.';
+});
+export const saveInvoice = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out } = await fee.saveInvoice(id, me, state, fields(form));
+  return `Invoice ${out} saved.`;
+});
+export const recordPayment = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out } = await fee.recordPayment(id, me, state, fields(form));
+  return fee.owed(out) > 0 ? `Payment recorded. ${fee.rupees(fee.owed(out))} is still due on invoice ${out.no}.` : `Invoice ${out.no} is paid in full.`;
+});
+export const removeInvoice = async (form: FormData) => run(form, async (me, state, id) => {
+  await fee.removeInvoice(id, me, state, text(form, 'id'));
+  return 'Invoice removed.';
 });

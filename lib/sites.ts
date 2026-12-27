@@ -32,7 +32,7 @@ export type Table = { id: string; streamId: string; title: string; cols: string[
 export type Site = {
   id: string; slug: string; name: string; client: string; place: string; about: string; leadId: string; memberIds: string[];
   start: string; end: string; streams: Stream[]; acts: Activity[]; dates: KeyDate[]; tasks: STask[]; log: Entry[]; createdAt: number;
-  files?: SFile[]; pending?: Pending[]; folders?: { root: string; streams: Record<string, string> }; tables?: Table[]; designs?: Design[]; baseAt?: number; baseById?: string;
+  files?: SFile[]; pending?: Pending[]; folders?: { root: string; streams: Record<string, string> }; tables?: Table[]; designs?: Design[]; baseAt?: number; baseById?: string; reminded?: Record<string, string>; // reminded: the day each person last got the morning email
 };
 type All = { sites: Site[]; seeded: string[] };
 export type Seat = 'admin' | 'lead' | 'member' | 'client' | 'none';
@@ -144,7 +144,7 @@ async function edit<R>(change: (all: All) => R): Promise<R> {
 // Every project, adding the starting two the first time the Projects page is opened.
 export async function allSites(state: State): Promise<Site[]> {
   const all = await read();
-  const missing = [...SEEDS.map((s) => s.key), 'satya-tables'].filter((k) => !all.seeded.includes(k));
+  const missing = [...SEEDS.map((s) => s.key), 'satya-tables', 'fee-notes'].filter((k) => !all.seeded.includes(k));
   if (!missing.length) return all.sites;
   return edit((doc) => {
     for (const s of SEEDS) {
@@ -152,12 +152,31 @@ export async function allSites(state: State): Promise<Site[]> {
       doc.seeded.push(s.key);
       if (!doc.sites.some((x) => x.slug === s.slug)) doc.sites.push(fromSeed(s, state));
     }
+    if (!doc.seeded.includes('fee-notes')) {
+      doc.seeded.push('fee-notes');
+      const terms: Record<string, string> = {
+        'satya-renewables': 'From the proposal of 24 December 2026: retainer of ₹3 lakh a month plus GST for 12 months, invoiced in advance on the 1st of every month and payable within 7 days. Success fee of ₹9 lakh per MW DC including GST, invoiced on signing of each PPA on the MW DC it covers, payable within 7 days. Travel and stay outside Delhi at actuals; liaisoning cost excluded.',
+        'stellar-campa': 'From the agreement of 15 December 2026: consulting fee of ₹10,00,000 a month excluding GST for the first three months. Success fee of 31% of verified energy cost savings for the first 30 months from the savings start date, invoiced monthly and payable within 15 working days. ABT meter, data logger, statutory fees, and travel and lodging from Delhi to Ahmedabad at actuals.',
+      };
+      for (const s of doc.sites) {
+        const x = s as Site & { fees?: { note: string; invoices: unknown[] } };
+        if (terms[s.slug] && !x.fees) x.fees = { note: terms[s.slug], invoices: [] };
+      }
+    }
     if (!doc.seeded.includes('satya-tables')) {
       doc.seeded.push('satya-tables');
       const satya = doc.sites.find((x) => x.slug === 'satya-renewables');
       if (satya) satyaTables(satya);
     }
     return doc.sites;
+  });
+}
+
+// Records that these people got today's morning email, so a second run the same day sends nothing.
+export async function markReminded(siteId: string, userIds: string[], day: string) {
+  await edit((all) => {
+    const site = all.sites.find((s) => s.id === siteId);
+    if (site) site.reminded = { ...Object.fromEntries(Object.entries(site.reminded ?? {}).filter(([, d]) => d === day)), ...Object.fromEntries(userIds.map((u) => [u, day])) };
   });
 }
 

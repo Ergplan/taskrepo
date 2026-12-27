@@ -8,6 +8,8 @@ import { Cancel, Copy, Submit } from '../../client';
 import { Notice, type Query } from '../../ui';
 import { addMember, addStaff, changeStaff, removeMember, saveDetails, setLead } from '../actions';
 import { type Ctx, Empty, Ids, link, Meter, pct, when } from './bits';
+import { Fees } from './fees';
+import { feesOf, rupees, totals } from '../../../lib/site-fees';
 import { Files } from './files';
 import { filesOf } from '../../../lib/site-files';
 import { Plan } from './plan';
@@ -25,6 +27,8 @@ function Overview({ c }: { c: Ctx }) {
   const sum = summary(site, today);
   const late = sum.lateActs.length + sum.lateTasks.length + sum.missedDates.length;
   const moved = sum.slipped.length + sum.clashes.length;
+  const fees = feesOf(site, c.seat), money = fees ? totals(fees, today) : null; // null for everyone but admins
+  const feeItems = money ? money.toRaise.length + money.overdue.length : 0;
   return (
     <>
       <div className="ps-tiles">
@@ -34,7 +38,7 @@ function Overview({ c }: { c: Ctx }) {
         <div className={`glass ps-tile${late ? ' bad' : ''}`}><b>{late}</b><span>late {late === 1 ? 'item' : 'items'}</span></div>
         <Link className="glass ps-tile" href={`${link(site, { tab: 'plan' })}#keys`}><b>{sum.next ? longDate(sum.next.date) : 'None set'}</b><span>{sum.next ? `next key date: ${sum.next.title}` : 'next key date'}</span></Link>
       </div>
-      {(late > 0 || sum.unset > 0 || moved > 0) && (
+      {(late > 0 || sum.unset > 0 || moved > 0 || feeItems > 0) && (
         <section className="glass ps-box">
           <h3>Needs attention</h3>
           <ul className="ps-list">
@@ -43,6 +47,8 @@ function Overview({ c }: { c: Ctx }) {
             {sum.lateTasks.map((t) => <li key={t.id}><span className="chip bad">Task late</span><Link href={link(site, { tab: 'tasks', task: t.id })}><b>{t.title}</b></Link><span className="meta">was due {longDate(t.due)}, {c.name(t.assigneeId)}</span></li>)}
             {sum.slipped.map((a) => <li key={`s${a.id}`}><span className="chip bad">Slipped</span><Link href={`${link(site, { tab: 'plan', act: a.id })}#a-${a.id}`}><b>{a.title}</b></Link><span className="meta">now ends {longDate(a.end)}, baseline {longDate(a.base!.end)}</span></li>)}
             {sum.clashes.map((a) => <li key={`c${a.id}`}><span className="chip warn">Order</span><Link href={`${link(site, { tab: 'plan', act: a.id })}#a-${a.id}`}><b>{a.title}</b></Link><span className="meta">is planned to start before the activity it waits for ends</span></li>)}
+            {money && money.toRaise.length > 0 && <li><span className="chip solid">Admins only</span><Link href={link(site, { tab: 'fees' })}><b>{money.toRaise.length} retainer {money.toRaise.length === 1 ? 'invoice is' : 'invoices are'} due to be raised</b></Link></li>}
+            {money && money.overdue.length > 0 && <li><span className="chip solid">Admins only</span><Link href={link(site, { tab: 'fees' })}><b>{money.overdue.length} {money.overdue.length === 1 ? 'invoice is' : 'invoices are'} overdue</b></Link><span className="meta">{rupees(money.overdue.reduce((s, i) => s + i.amount + i.gst - i.paid - i.tds, 0))} still due</span></li>}
             {sum.unset > 0 && <li><span className="chip warn">Plan</span><Link href={link(site, { tab: 'plan' })}><b>{sum.unset} {sum.unset === 1 ? 'activity has' : 'activities have'} no dates yet</b></Link><span className="meta">{runs(c.seat) ? 'Set their dates on the Plan tab so they show on the Gantt chart.' : 'The project lead sets these on the Plan tab.'}</span></li>}
           </ul>
         </section>
@@ -211,7 +217,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const everyone = [...state.users, ...state.staff];
   const tabRaw = sp.tab ?? '';
   const stream = tabRaw.startsWith('s-') ? site.streams.find((s) => s.id === tabRaw.slice(2)) : undefined;
-  const tab = stream ? tabRaw : ['plan', 'tasks', 'files', 'design', 'people'].includes(tabRaw) ? tabRaw : 'overview';
+  const tab = stream ? tabRaw : ['plan', 'tasks', 'files', 'design', 'people'].includes(tabRaw) || (tabRaw === 'fees' && seat === 'admin') ? tabRaw : 'overview';
   const view = sp.view === 'calendar' || sp.view === 'heat' ? sp.view : 'gantt';
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.m ?? '') ? (sp.m as string) : (today < site.start && isDate(site.start) ? site.start : today).slice(0, 7);
   const task = sp.task ?? '';
@@ -255,10 +261,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           {site.streams.map((s) => <Link key={s.id} href={link(site, { tab: `s-${s.id}` })} aria-current={on(`s-${s.id}`)}><i>{s.no}</i> {s.title}</Link>)}
           <p>Team</p>
           <Link href={link(site, { tab: 'people' })} aria-current={on('people')}>People</Link>
+          {seat === 'admin' && <Link href={link(site, { tab: 'fees' })} aria-current={on('fees')}>Fees</Link>}
           {mine > 0 && <Link className="ps-mine" href={link(site, { tab: 'tasks', show: 'mine' })}>Your open tasks <span>{mine}</span></Link>}
         </nav>
         <div className="ps-main">
-          {tab === 'plan' ? <Plan c={c} view={view} month={month} open={act} /> : tab === 'tasks' ? <Tasks c={c} show={sp.show ?? ''} open={task} /> : tab === 'people' ? <People c={c} /> : tab === 'files' ? <Files c={c} /> : tab === 'design' ? <Studio c={c} sp={sp} /> : stream ? <StreamTab c={c} s={stream} open={task} act={act} /> : <Overview c={c} />}
+          {tab === 'plan' ? <Plan c={c} view={view} month={month} open={act} /> : tab === 'tasks' ? <Tasks c={c} show={sp.show ?? ''} open={task} /> : tab === 'people' ? <People c={c} /> : tab === 'files' ? <Files c={c} /> : tab === 'fees' ? <Fees c={c} /> : tab === 'design' ? <Studio c={c} sp={sp} /> : stream ? <StreamTab c={c} s={stream} open={task} act={act} /> : <Overview c={c} />}
         </div>
       </div>
     </div>
