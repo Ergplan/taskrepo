@@ -115,7 +115,9 @@ export async function login(form: FormData) {
   strikes.delete(email);
   await startSession(user);
   const next = text(form, 'next');
-  if (hx || (await getState()).guests.some((g) => g.id === user.id)) redirect(hxHome);
+  const state = await getState();
+  if (state.staff.some((g) => g.id === user.id)) redirect('/projects');
+  if (hx || state.guests.some((g) => g.id === user.id)) redirect(hxHome);
   redirect(next.startsWith('/oauth/authorize?') ? next : '/');
 }
 
@@ -127,19 +129,21 @@ export async function logout(form?: FormData) {
 export async function acceptInvite(form: FormData) {
   const token = text(form, 'token');
   let guest = false;
+  let staff = false;
   await run(`/invite/${encodeURIComponent(token)}`, async () => {
     const pass = hashPassword(passwordField(form));
     const user = await change((state) => {
       const valid = (x: User) => x.active && x.invite && sameText(x.invite, token) && x.inviteExp > Date.now();
-      const u = state.users.find(valid) ?? state.guests.find(valid);
+      const u = state.users.find(valid) ?? state.guests.find(valid) ?? state.staff.find(valid);
       if (!u) throw new Stop('This link has expired or was already used. Ask an admin for a new one.');
       guest = state.guests.includes(u);
+      staff = state.staff.includes(u);
       Object.assign(u, { pass, invite: null, sv: u.sv + 1, fails: 0, lockUntil: 0 });
       return u;
     });
     await startSession(user);
   });
-  redirect(guest ? '/haldiram' : '/');
+  redirect(staff ? '/projects' : guest ? '/haldiram' : '/');
 }
 
 export async function addMember(form: FormData) {
@@ -155,6 +159,7 @@ export async function addMember(form: FormData) {
     const added = await change((state) => {
       if (state.users.some((u) => u.email === person.email)) throw new Stop('Someone with that email is already on the team.');
       if (state.guests.some((u) => u.email === person.email)) throw new Stop('That email belongs to someone on the Haldiram page.');
+      if (state.staff.some((u) => u.email === person.email)) throw new Stop('That email belongs to a client’s person on a project.');
       const user = { ...newUser(person.name, person.email, role), phone, invite: newToken(), inviteExp: Date.now() + WEEK };
       state.users.push(user);
       return user;

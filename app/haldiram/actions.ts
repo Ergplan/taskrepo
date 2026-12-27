@@ -351,7 +351,7 @@ export async function addGuest(form: FormData) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Stop('Enter a valid email address.');
     const role = text(form, 'role') === 'admin' ? 'admin' : 'member';
     const added = await change((state) => {
-      if ([...state.users, ...state.guests].some((u) => u.email === email)) throw new Stop('Someone with that email can already sign in.');
+      if ([...state.users, ...state.guests, ...state.staff].some((u) => u.email === email)) throw new Stop('Someone with that email can already sign in.');
       const u: User = { id: randomBytes(6).toString('hex'), name, email, role: 'member', hx: role, active: true, pass: null, sv: 1, invite: newToken(), inviteExp: Date.now() + WEEK, fails: 0, lockUntil: 0, createdAt: Date.now() };
       state.guests.push(u);
       return u;

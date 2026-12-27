@@ -11,6 +11,7 @@ export function canOpen(who: User, state: State, key: PageKey = 'haldiram') {
   const u = state.users.find((x) => x.id === who.id) ?? state.guests.find((x) => x.id === who.id) ?? who;
   if (!u.active) return false;
   if (state.guests.some((g) => g.id === u.id)) return key === 'haldiram';
+  if (!state.users.some((x) => x.id === u.id)) return false; // a client's person on a project site: never a client page
   return u.role === 'admin' || (key === 'haldiram' && u.hx === 'admin') || !!u.pages?.includes(key);
 }
 

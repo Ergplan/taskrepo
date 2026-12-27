@@ -26,7 +26,7 @@ export class Browser {
   // Submit the form on `path` whose markup contains `marker`, like a browser without JavaScript would.
   async submit(path, marker, fields) {
     const page = await this.get(path);
-    const form = [...page.html.matchAll(/<form[^>]*>.*?<\/form>/gs)].map((m) => m[0]).find((f) => f.includes(marker));
+    const form = [...page.html.matchAll(/<form[^>]*>.*?<\/form>/gs)].map((m) => m[0]).find((f) => [].concat(marker).every((m) => f.includes(m))); // a marker may be a list: every piece must be in the form
     if (!form) throw new Error(`no form with "${marker}" on ${path}`);
     const body = new FormData();
     for (const m of form.matchAll(/<input type="hidden" name="([^"]*)"(?: value="([^"]*)")?/g)) body.append(m[1], m[2] ?? '');

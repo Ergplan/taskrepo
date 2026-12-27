@@ -39,7 +39,9 @@ export default async function Haldiram({ searchParams }: { searchParams: Promise
   if (!me0) {
     // Signed in but not let in: say so, and who can open the door. Signed out: Haldiram's own sign-in window,
     // keeping the task an email link pointed at.
-    if (await anyUser()) return <NoAccess />;
+    const other = await anyUser();
+    if (other?.site) redirect('/projects'); // a client's person on a project site: back to their own project
+    if (other) return <NoAccess />;
     redirect(`/haldiram/login${taskId ? `?task=${taskId}` : ''}`);
   }
   const me = me0;

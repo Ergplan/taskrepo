@@ -99,7 +99,7 @@ export function check(state: State, fix: boolean) {
   }
 
   // 5. People a task points at who are not on the team any more.
-  const known = new Set([...state.users, ...state.guests].map((u) => u.id));
+  const known = new Set([...state.users, ...state.guests, ...(state.staff ?? [])].map((u) => u.id));
   for (const t of state.tasks) {
     if (!known.has(t.assigneeId)) note('person', `"${t.title}" is for someone no longer on the team.`, '');
     if (!known.has(t.createdById)) note('person', `"${t.title}" was assigned by someone no longer on the team.`, '');

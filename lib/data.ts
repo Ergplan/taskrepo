@@ -24,6 +24,7 @@ export type User = {
   bugs?: number; // points from the task-bug game
   bugAt?: number; // when they last caught the bug
   hx?: 'admin' | 'member'; // role on the Haldiram page: admin can add plants and people (Haldiram people always have one)
+  site?: string; // for a client's own person on a project site: the id of the one project they may open (see lib/sites.ts)
   pages?: string[]; // client pages (such as 'haldiram') an admin has let this team member open; see lib/access.ts
 };
 
@@ -66,8 +67,10 @@ export type Message = { id: string; taskId: string; fromId: string; toId: string
 
 // `guests` are Haldiram's people: they sign in like everyone else but only ever see the Haldiram page, and the
 // rest of the app never lists them, because everything else reads `users`.
-export type State = { users: User[]; tasks: Task[]; messages: Message[]; folders: Folder[]; guests: User[] };
-const empty = (): State => ({ users: [], tasks: [], messages: [], folders: [], guests: [] });
+// `staff` are clients' own people on project sites: each signs in like everyone else but only ever sees the one project
+// named in their `site`. They are not Haldiram's people and not team members, so neither side of the app lists them.
+export type State = { users: User[]; tasks: Task[]; messages: Message[]; folders: Folder[]; guests: User[]; staff: User[] };
+const empty = (): State => ({ users: [], tasks: [], messages: [], folders: [], guests: [], staff: [] });
 
 // Speed: everything is one document, and each server instance keeps the copy it last saw.
 // A copy younger than FRESH_MS is used as it is; an older one is checked against storage first.
@@ -89,11 +92,12 @@ async function load(force: boolean): Promise<Doc<State>> {
       readDoc('users', () => ({ users: [] as User[] })),
       readDoc('tasks', () => ({ tasks: [] as Task[] })),
     ]);
-    doc = { data: { users: u.data.users, tasks: t.data.tasks, messages: [], folders: [], guests: [] }, etag: null };
+    doc = { data: { users: u.data.users, tasks: t.data.tasks, messages: [], folders: [], guests: [], staff: [] }, etag: null };
   }
   doc.data.messages ??= [];
   doc.data.folders ??= [];
   doc.data.guests ??= [];
+  doc.data.staff ??= [];
   const next = { ...doc, at: Date.now() };
   shared.__jwMemo = next;
   return next;
@@ -114,8 +118,8 @@ export const getUsers = async () => (await getState()).users;
 // made the change a moment ago, so check storage itself before saying no.
 export const freshUsers = async () => (await load(true)).data.users;
 // Everyone who can sign in: the team and Haldiram's people.
-export const getPeople = async () => { const s = await getState(); return [...s.users, ...s.guests]; };
-export const freshPeople = async () => { const s = (await load(true)).data; return [...s.users, ...s.guests]; };
+export const getPeople = async () => { const s = await getState(); return [...s.users, ...s.guests, ...s.staff]; };
+export const freshPeople = async () => { const s = (await load(true)).data; return [...s.users, ...s.guests, ...(s.staff ?? [])]; };
 export const getTasks = async () => (await getState()).tasks;
 
 // Setup happens once, so after the first yes the sign-in page needs no storage read.

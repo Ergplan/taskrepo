@@ -78,7 +78,8 @@ export async function currentUser(): Promise<User | null> {
 export async function requireUser(): Promise<User> {
   const user = await anyUser();
   if (!user) redirect('/login');
-  if (!(await getUsers()).some((u) => u.id === user.id)) redirect('/haldiram');
+  // Not on the team: a client's own person goes to their project, one of Haldiram's people to the Haldiram page.
+  if (!(await getUsers()).some((u) => u.id === user.id)) redirect(user.site ? '/projects' : '/haldiram');
   return user;
 }
 

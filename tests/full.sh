@@ -38,6 +38,7 @@ fresh X=1; seed 120; run devices python3 $T/devices.py
 fresh X=1; seed 120; run scroll python3 $T/scroll.py
 fresh X=1; run security node $T/security.mjs
 fresh RESEND_API_KEY=local-test-x MAIL_API_URL=http://127.0.0.1:3222/emails APP_URL=http://localhost:3111; run tags node $T/tags.mjs
+fresh RESEND_API_KEY=local-test-x MAIL_API_URL=http://127.0.0.1:3222/emails APP_URL=http://localhost:3111; run sites node $T/sites.mjs
 fresh X=1; run tidy node $T/tidy.mjs
 fresh X=1; run logic node $T/logic.mjs
 fresh X=1; seed 8; run formfresh python3 $T/formfresh.py

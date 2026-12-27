@@ -1,0 +1,207 @@
+'use server';
+import { randomBytes } from 'node:crypto';
+import { redirect } from 'next/navigation';
+import { anyUser, newToken } from '../../lib/auth';
+import { change, getState, shortDate, type State, type User } from '../../lib/data';
+import { type Mail, mailOn, notify } from '../../lib/mail';
+import * as ps from '../../lib/sites';
+
+class Stop extends Error {}
+const WEEK = 7 * 864e5;
+const home = (process.env.APP_URL ?? 'https://tasks.joulewise.tech').replace(/\/$/, '');
+const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
+const fields = (form: FormData) => Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === 'string')) as Record<string, string>;
+// A task says where it belongs in one field: "s:<work stream>" or "a:<activity>".
+function placed(form: FormData) {
+  const raw = fields(form);
+  const [kind, id] = (raw.where ?? '').split(':');
+  return { ...raw, streamId: kind === 's' ? id : '', actId: kind === 'a' ? id : '' };
+}
+
+function go(back: string, key: 'error' | 'done', message: string): never {
+  const url = new URL(back, 'http://local');
+  url.searchParams.delete('error');
+  url.searchParams.delete('done');
+  url.searchParams.set(key, message);
+  redirect(url.pathname + url.search);
+}
+// Where the form came from: only ever a page under /projects.
+function backOf(form: FormData) {
+  const back = text(form, 'back');
+  return back.startsWith('/projects') && !back.includes('//') ? back : '/projects';
+}
+// Anyone signed in may ask; lib/sites.ts decides, change by change, whether this person has a seat on that project.
+async function who(): Promise<{ me: User; state: State }> {
+  const me = await anyUser();
+  if (!me) redirect('/login');
+  return { me, state: await getState() };
+}
+async function run(form: FormData, work: (me: User, state: State, siteId: string) => Promise<string>) {
+  const { me, state } = await who();
+  const back = backOf(form);
+  let said = '';
+  try {
+    said = await work(me, state, text(form, 'site'));
+  } catch (e) {
+    if (e instanceof Stop || e instanceof ps.Refused) go(back, 'error', e.message);
+    console.error('projects:', e);
+    go(back, 'error', 'That did not save. Try again in a moment.');
+  }
+  go(back, 'done', said);
+}
+
+// Emails about a project go only to people who can open it.
+function mail(to: User | undefined, from: User, site: ps.Site, subject: string, lead: string, title: string, more: Partial<Mail> & { path?: string } = {}): Mail[] {
+  if (!to) return [];
+  const { path, ...rest } = more;
+  return [{ to, from, subject, lead, title, link: `${home}/projects/${site.slug}${path ?? ''}`, button: 'Open the project', footer: `You got this email because you are on the ${site.name} project in jouleWise Tasks.`, ...rest }];
+}
+const everyone = (state: State) => [...state.users, ...state.staff];
+const taskPath = (t: ps.STask) => `?tab=tasks&task=${t.id}`;
+
+export async function newProject(form: FormData) {
+  const { me, state } = await who();
+  let slug = '';
+  try {
+    const site = await ps.createSite(me, state, fields(form));
+    slug = site.slug;
+    notify(mail(state.users.find((u) => u.id === site.leadId), me, site, `You lead the ${site.name} project`, `${me.name} opened the project ${site.name} and made you its lead. Set up its work streams, activities and key dates.`, site.name));
+  } catch (e) {
+    if (e instanceof ps.Refused) go('/projects?new=1', 'error', e.message);
+    throw e;
+  }
+  redirect(`/projects/${slug}?tab=plan&done=${encodeURIComponent('Project opened. Add its work streams and activities.')}`);
+}
+export const saveDetails = async (form: FormData) => run(form, async (me, state, id) => {
+  await ps.saveSite(id, me, state, fields(form));
+  return 'Project details saved.';
+});
+export const setLead = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out, site } = await ps.setLead(id, me, state, text(form, 'userId'));
+  notify(mail(out, me, site, `You lead the ${site.name} project`, `${me.name} made you the lead of ${site.name}. You set its plan, key dates and team.`, site.name));
+  return `${out.name} now leads this project.`;
+});
+export const addMember = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out, site } = await ps.addMember(id, me, state, text(form, 'userId'));
+  notify(mail(out, me, site, `You are on the ${site.name} project`, `${me.name} added you to the project ${site.name}. It is now in your left menu under Projects.`, site.name));
+  return `Added ${out.name} to the project.`;
+});
+export const removeMember = async (form: FormData) => run(form, async (me, state, id) => {
+  await ps.removeMember(id, me, state, text(form, 'userId'));
+  return 'Removed from the project.';
+});
+
+// The client's own people: an admin adds them; each gets a link to choose a password and then sees this one project.
+const inviteMail = (to: User, from: User, site: ps.Site): Mail => ({
+  to, from, must: true, subject: `Your sign-in for the ${site.name} project page`,
+  lead: `${from.name} of jouleWise added you to the ${site.name} project page, where you can follow the plan, key dates and tasks. Choose your password to sign in.`,
+  title: `${site.name} project page`, facts: `The link works once, until ${shortDate(to.inviteExp)}. Your sign-in email is ${to.email}.`,
+  link: `${home}/invite/${to.invite}`, button: 'Choose password and sign in',
+  footer: 'You got this email because an admin of jouleWise Tasks entered this address. If you did not expect it, you can ignore it.',
+});
+export const addStaff = async (form: FormData) => run(form, async (me, state, id) => {
+  const site = (await ps.allSites(state)).find((s) => s.id === id);
+  if (!site || ps.seatOf(site, me, state) !== 'admin') throw new Stop('Only an admin can add the client’s people.');
+  const name = text(form, 'name').slice(0, 80);
+  const email = text(form, 'email').toLowerCase().slice(0, 160);
+  if (name.length < 2) throw new Stop('Enter the person’s name.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Stop('Enter a valid email address.');
+  const added = await change((s) => {
+    if ([...s.users, ...s.guests, ...s.staff].some((u) => u.email === email)) throw new Stop('Someone with that email can already sign in.');
+    if (s.staff.filter((u) => u.site === id).length >= 50) throw new Stop('A project can have up to 50 client people.');
+    const u: User = { id: randomBytes(6).toString('hex'), name, email, role: 'member', site: id, active: true, pass: null, sv: 1, invite: newToken(), inviteExp: Date.now() + WEEK, fails: 0, lockUntil: 0, createdAt: Date.now() };
+    s.staff.push(u);
+    return u;
+  });
+  notify([inviteMail(added, me, site)]);
+  return `Added ${name}. ${mailOn ? `Their sign-in link is on its way to ${email}.` : 'Email is off here, so send them the link from this page.'}`;
+});
+export const changeStaff = async (form: FormData) => run(form, async (me, state, id) => {
+  const site = (await ps.allSites(state)).find((s) => s.id === id);
+  if (!site || ps.seatOf(site, me, state) !== 'admin') throw new Stop('Only an admin can change the client’s people.');
+  const op = text(form, 'op');
+  const u = await change((s) => {
+    const x = s.staff.find((y) => y.id === text(form, 'userId') && y.site === id);
+    if (!x) throw new Stop('That person no longer exists.');
+    if (op === 'off') Object.assign(x, { active: false, sv: x.sv + 1, invite: null }); // signs them out everywhere
+    else if (op === 'on') x.active = true;
+    else if (op === 'link') {
+      if (!x.active) throw new Stop('Let them back in first.');
+      Object.assign(x, { invite: newToken(), inviteExp: Date.now() + WEEK });
+    } else throw new Stop('That is not something this page can do.');
+    return x;
+  });
+  if (op === 'link') notify([inviteMail(u, me, site)]);
+  return op === 'off' ? `${u.name} can no longer sign in.` : op === 'on' ? `${u.name} can sign in again.` : `A new sign-in link is on its way to ${u.email}.`;
+});
+
+// The plan
+export const saveStream = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out } = await ps.saveStream(id, me, state, fields(form));
+  return `Work stream ${out.no}, ${out.title}, saved.`;
+});
+export const removeStream = async (form: FormData) => run(form, async (me, state, id) => {
+  await ps.removeStream(id, me, state, text(form, 'id'));
+  return 'Work stream removed.';
+});
+export const saveAct = async (form: FormData) => run(form, async (me, state, id) => {
+  const before = (await ps.allSites(state)).find((s) => s.id === id)?.acts.find((a) => a.id === text(form, 'id'))?.ownerId ?? '';
+  const { out, site } = await ps.saveAct(id, me, state, fields(form));
+  if (out.ownerId && out.ownerId !== before) notify(mail(state.users.find((u) => u.id === out.ownerId), me, site, `${site.name}: you own ${out.title}`, `${me.name} made you the owner of an activity on ${site.name}${out.start ? `, planned from ${ps.longDate(out.start)} to ${ps.longDate(out.end)}` : ''}.`, out.title, { path: '?tab=plan' }));
+  return 'Activity saved.';
+});
+export const removeAct = async (form: FormData) => run(form, async (me, state, id) => {
+  await ps.removeAct(id, me, state, text(form, 'id'));
+  return 'Activity removed. Its tasks stay under the work stream.';
+});
+export const saveDate = async (form: FormData) => run(form, async (me, state, id) => {
+  await ps.saveDate(id, me, state, fields(form));
+  return 'Key date saved.';
+});
+export const markDate = async (form: FormData) => run(form, async (me, state, id) => {
+  await ps.markDate(id, me, state, text(form, 'id'), text(form, 'done') === '1');
+  return text(form, 'done') === '1' ? 'Key date marked as met.' : 'Key date reopened.';
+});
+export const removeDate = async (form: FormData) => run(form, async (me, state, id) => {
+  await ps.removeDate(id, me, state, text(form, 'id'));
+  return 'Key date removed.';
+});
+
+// Tasks
+const facts = (site: ps.Site, t: ps.STask) => [t.due ? `Due ${ps.longDate(t.due)}` : '', t.priority === 'high' ? 'High priority' : '', site.streams.find((s) => s.id === t.streamId)?.title ?? ''].filter(Boolean).join(', ');
+export const addTask = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out: t, site } = await ps.addTask(id, me, state, placed(form));
+  const to = state.users.find((u) => u.id === t.assigneeId);
+  notify(mail(to, me, site, `${me.name} gave you a task on ${site.name}: ${t.title}`, `${me.name} gave you a task on the ${site.name} project.`, t.title, { path: taskPath(t), facts: facts(site, t), note: t.details ? { label: 'Details', text: t.details } : undefined, button: 'Open the task' }));
+  return `Task added for ${to?.name ?? 'them'}.`;
+});
+export const saveTask = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out, site } = await ps.saveTask(id, me, state, placed(form));
+  const t = out.task;
+  if (out.moved) notify(mail(state.users.find((u) => u.id === t.assigneeId), me, site, `${me.name} gave you a task on ${site.name}: ${t.title}`, `${me.name} gave you a task on the ${site.name} project.`, t.title, { path: taskPath(t), facts: facts(site, t), button: 'Open the task' }));
+  return 'Task updated.';
+});
+export const closeTask = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out: t, site } = await ps.closeTask(id, me, state, text(form, 'id'), String(form.get('update') ?? ''));
+  const tell = [...new Set([t.createdById, site.leadId, t.assigneeId])].filter((x) => x && x !== me.id);
+  notify(tell.flatMap((x) => mail(state.users.find((u) => u.id === x), me, site, `${me.name} closed a task on ${site.name}: ${t.title}`, `${me.name} closed this task on the ${site.name} project.`, t.title, { path: taskPath(t), note: { label: 'Update', text: t.update }, button: 'Open the task' })));
+  return 'Task closed.';
+});
+export const reopenTask = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out: t, site } = await ps.reopenTask(id, me, state, text(form, 'id'));
+  if (t.assigneeId !== me.id) notify(mail(state.users.find((u) => u.id === t.assigneeId), me, site, `${me.name} reopened a task on ${site.name}: ${t.title}`, `${me.name} reopened this task on the ${site.name} project.`, t.title, { path: taskPath(t), button: 'Open the task' }));
+  return 'Task reopened.';
+});
+export const commentTask = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out, site } = await ps.commentTask(id, me, state, text(form, 'id'), String(form.get('text') ?? ''));
+  const t = out.task;
+  // The person doing it, the person who gave it, the lead and everyone who has commented, as long as they can still open the project.
+  const tell = [...new Set([t.assigneeId, t.createdById, site.leadId, ...t.comments.map((c) => c.byId)])].filter((x) => x && x !== me.id);
+  const people = everyone(state).filter((u) => tell.includes(u.id) && ps.seatOf(site, u, state) !== 'none');
+  notify(people.flatMap((u) => mail(u, me, site, `${me.name} commented on ${site.name}: ${t.title}`, `${me.name} commented on a task on the ${site.name} project.`, t.title, { path: taskPath(t), note: { label: 'Comment', text: out.comment.text }, button: 'Open the task' })));
+  return 'Comment added.';
+});
+export const removeTask = async (form: FormData) => run(form, async (me, state, id) => {
+  await ps.removeTask(id, me, state, text(form, 'id'));
+  return 'Task deleted.';
+});

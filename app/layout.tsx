@@ -6,6 +6,7 @@ import { getState } from '../lib/data';
 import { chatOn, unreadDms } from '../lib/chat';
 import { unseenOf } from '../lib/ops';
 import { canOpen, PAGES } from '../lib/access';
+import { menuSites, seatOf } from '../lib/sites';
 import { logout } from './actions';
 import { shelfOf } from '../lib/board';
 import { dueState } from '../lib/data';
@@ -64,6 +65,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const team = me
     ? state.users.filter((u) => u.active).map((u) => ({ id: u.id, name: u.name, open: open.filter((t) => t.assigneeId === u.id).length })).sort((a, b) => a.name.localeCompare(b.name))
     : [];
+  // Projects this person is on, with how many of its open tasks are theirs. Admins see every project.
+  const sites = me ? (await menuSites()).filter((s) => seatOf(s, me, state) !== 'none').sort((a, b) => a.name.localeCompare(b.name)) : [];
   const wordmark = (
     <Link href="/" className="wordmark">jouleWise <span>Tasks</span></Link>
   );
@@ -88,6 +91,19 @@ export default async function Layout({ children }: { children: ReactNode }) {
                   );
                 })}
                 {me.role === 'admin' && <Link href="/access" className="sidelink">Who can open them</Link>}
+              </div>
+              <div className="sidesites">
+                <p className="sidehead">Projects</p>
+                {sites.map((s) => {
+                  const mine = s.tasks.filter((t) => t.status === 'open' && t.assigneeId === me.id).length;
+                  return (
+                    <Link key={s.id} href={`/projects/${s.slug}`} className="sitelink">
+                      <span aria-hidden="true">{s.name[0].toUpperCase()}</span> {s.name}
+                      {mine > 0 && <small className="sitecount" title="Your open tasks on this project">{mine}</small>}
+                    </Link>
+                  );
+                })}
+                <Link href="/projects" className="sidelink">{sites.length ? 'All your projects' : me.role === 'admin' ? 'Open the projects' : 'You are not on a project yet'}</Link>
               </div>
               <div className="sideclients">
                 <p className="sidehead">Clients</p>
