@@ -4,7 +4,7 @@ import { actState, longDate, runs, works, type Stream, type STask } from '../../
 import { addTask, closeTask, commentTask, removeTask, reopenTask, saveStream, saveTask } from '../actions';
 import { ActChip, type Ctx, dueChip, Empty, Ids, link, Meter, pct, span, TONE, when } from './bits';
 import { FileRows, Tables, UploadBox } from './files';
-import { ActForm, ActRemove } from './plan';
+import { ActFlags, ActForm, ActRemove } from './plan';
 import { filesOf } from '../../../lib/site-files';
 
 // Where a task belongs: a whole work stream ("s:id") or one of its activities ("a:id"). The action reads this one field.
@@ -220,7 +220,7 @@ export function StreamTab({ c, s, open, act }: { c: Ctx; s: Stream; open: string
                 <li key={a.id} id={`a-${a.id}`} className="ps-act">
                   <b>{a.title}</b>
                   <span className="meta">{span(a)}{a.ownerId ? `, ${c.name(a.ownerId)}` : ', no owner yet'}{n ? `, ${n} open ${n === 1 ? 'task' : 'tasks'}` : ''}</span>
-                  <ActChip s={st} /><Meter value={pct(site, a)} tone={TONE[st]} /><span className="ps-pct">{pct(site, a)}%</span>
+                  <ActChip s={st} /><Meter value={pct(site, a)} tone={TONE[st]} /><span className="ps-pct">{pct(site, a)}%</span><ActFlags c={c} a={a} />
                   {a.note && <p className="ps-note">{a.note}</p>}
                   {(lead || a.ownerId === c.me.id) && (
                     <span className="acts">

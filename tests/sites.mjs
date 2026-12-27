@@ -235,4 +235,33 @@ r = await ravi.get('/projects/moon-beverages-dasna');
 check('S61 and it is closed to people who are not on it', r.status === 404);
 r = await ajeet.get(`${P}?tab=plan&view=gantt&act=zzz&m=bad&task=%3Cscript%3E`);
 check('S62 odd values in the address do no harm', r.status === 200 && !r.html.includes('<script>alert'));
+
+// ---- baseline, slippage and activities that wait for others (Ravi leads Satya now)
+const save = (a, streamNo, start, end, more = {}) => ravi.submit(`${P}?tab=plan`, actForm(a), { title: a.title, streamId: streams[streamNo], ownerId: '', start, end, auto: 'on', progress: '0', note: '', ...more });
+r = await ravi.get(`${P}?tab=plan`);
+check('S63 before a baseline is set the plan says so', text(r.html).includes('No baseline yet.') && !r.html.includes('class="g-base"'));
+r = await ravi.submit(`${P}?tab=plan`, 'Set the baseline', {});
+check('S64 the lead freezes today\'s dates as the baseline', r.html.includes('Baseline set from the dates of 3 activities.') && text(r.html).includes('Baseline set on') && text(r.html).includes('by Ravi Member'), text(r.html).match(/Baseline set[^.]*\./)?.[0]);
+r = await save(dpr, 2, day(40), day(100));
+check('S65 an activity that now ends later shows how far it has slipped, with its baseline drawn under the bar', text(r.html).includes('Slipped 10 days') && (r.html.match(/class="g-base"/g) ?? []).length === 1 && /title="Baseline: [^"]* to [^"]*"/.test(r.html), text(r.html).match(/Slipped[^<]{0,30}/)?.[0]);
+r = await ravi.get(P);
+check('S66 the overview lists it under needs attention', /Slipped\s+Bankable detailed project report/.test(text(r.html)) && text(r.html).includes('now ends'), text(r.html).match(/Needs attention.{0,300}/)?.[0]);
+r = await save(pvsyst, 1, day(-2), day(25));
+check('S67 an activity that now ends sooner shows as ahead of the baseline', text(r.html).includes('5 days ahead of baseline'));
+r = await save(dpr, 2, day(20), day(100), { afterId: pvsyst.id });
+check('S68 an activity planned to start before the one it waits for ends is flagged', text(r.html).includes('Starts before PVsyst analysis') && /Order\s+Bankable detailed project report/.test(text((await ravi.get(P)).html)), text(r.html).match(/Starts before[^<]{0,60}/)?.[0]);
+r = await save(pvsyst, 1, day(-2), day(25), { afterId: dpr.id });
+check('S69 two activities cannot wait for each other', r.html.includes('Those activities would be waiting for each other in a circle.'));
+r = await save(dpr, 2, day(40), day(100), { afterId: pvsyst.id });
+check('S70 once it starts after the other ends, the plan just says what it follows', !text(r.html).includes('Starts before PVsyst analysis') && text(r.html).includes('after PVsyst analysis'));
+{
+  const page = await ravi.get(`${P}?tab=plan`);
+  const form = [...page.html.matchAll(/<form[^>]*>.*?<\/form>/gs)].map((m) => m[0]).find((f) => f.includes('Replace the baseline'));
+  const body = new FormData();
+  for (const m of form.matchAll(/<input type="hidden" name="([^"]*)"(?: value="([^"]*)")?/g)) body.append(m[1], m[2] ?? '');
+  r = await ajeet.request(`${P}?tab=plan`, { method: 'POST', body });
+  check('S71 a member cannot set the baseline, on the page or by sending the form', r.html.includes('Only the project lead or an admin can change the plan.') && !(await ajeet.get(`${P}?tab=plan`)).html.includes('Replace the baseline'));
+}
+r = await ravi.submit(`${P}?tab=plan`, 'Replace the baseline', {});
+check('S72 a new baseline clears the slippage shown so far', r.html.includes('Baseline set from the dates of 3 activities.') && !text(r.html).includes('Slipped') && !text(r.html).includes('ahead of baseline') && !r.html.includes('class="g-base"'));
 done();

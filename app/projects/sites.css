@@ -115,6 +115,9 @@
 .g-bar.bad { background: color-mix(in srgb, var(--ps-bad) 28%, #fff); outline: 1.5px solid var(--ps-bad); outline-offset: -1.5px; }
 .g-bar.bad i { background: color-mix(in srgb, var(--ps-bad) 55%, #fff); }
 .g-bar:hover, .g-bar:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
+.g-base { position: absolute; top: 28px; height: 4px; border-radius: 2px; background: var(--ink); opacity: 0.55; }
+.g-legend .kb { display: inline-block; width: 18px; height: 4px; margin: 0 2px 0 12px; border-radius: 2px; background: var(--ink); opacity: 0.55; }
+.ps-baseline { align-items: flex-start; }
 .g-none { position: absolute; top: 8px; left: 8px; font-size: 12px; color: var(--ink-muted); }
 .g-keys { min-height: 62px; border-bottom: 1px solid var(--line); }
 .g-keys .g-name { font-weight: 600; }

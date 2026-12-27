@@ -5,6 +5,7 @@ import { anyUser, newToken } from '../../lib/auth';
 import { change, getState, shortDate, type State, type User } from '../../lib/data';
 import { type Mail, mailOn, notify } from '../../lib/mail';
 import * as ps from '../../lib/sites';
+import { siteMail, taskFacts, taskPath } from '../../lib/site-mail';
 import { DriveError } from '../../lib/drive';
 import * as pf from '../../lib/site-files';
 import * as pt from '../../lib/site-tables';
@@ -54,14 +55,9 @@ async function run(form: FormData, work: (me: User, state: State, siteId: string
   go(back, 'done', said);
 }
 
-// Emails about a project go only to people who can open it.
-function mail(to: User | undefined, from: User, site: ps.Site, subject: string, lead: string, title: string, more: Partial<Mail> & { path?: string } = {}): Mail[] {
-  if (!to) return [];
-  const { path, ...rest } = more;
-  return [{ to, from, subject, lead, title, link: `${home}/projects/${site.slug}${path ?? ''}`, button: 'Open the project', footer: `You got this email because you are on the ${site.name} project in jouleWise Tasks.`, ...rest }];
-}
+// Emails about a project go only to people who can open it (built in lib/site-mail.ts, shared with the Claude connector).
+const mail = siteMail;
 const everyone = (state: State) => [...state.users, ...state.staff];
-const taskPath = (t: ps.STask) => `?tab=tasks&task=${t.id}`;
 
 export async function newProject(form: FormData) {
   const { me, state } = await who();
@@ -172,7 +168,7 @@ export const removeDate = async (form: FormData) => run(form, async (me, state, 
 });
 
 // Tasks
-const facts = (site: ps.Site, t: ps.STask) => [t.due ? `Due ${ps.longDate(t.due)}` : '', t.priority === 'high' ? 'High priority' : '', site.streams.find((s) => s.id === t.streamId)?.title ?? ''].filter(Boolean).join(', ');
+const facts = taskFacts;
 export const addTask = async (form: FormData) => run(form, async (me, state, id) => {
   const { out: t, site } = await ps.addTask(id, me, state, placed(form));
   const to = state.users.find((u) => u.id === t.assigneeId);
@@ -302,4 +298,9 @@ export const saveGear = async (form: FormData) => run(form, async (me, state) =>
 export const removeGear = async (form: FormData) => run(form, async (me, state) => {
   await sd.removeGear(me, state, text(form, 'id'), await usedGear(state, text(form, 'id')));
   return 'Entry removed from the equipment list.';
+});
+
+export const setBaseline = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out } = await ps.setBaseline(id, me, state);
+  return `Baseline set from the dates of ${out} ${out === 1 ? 'activity' : 'activities'}. Changes from now show as slippage.`;
 });

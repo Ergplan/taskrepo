@@ -13,7 +13,8 @@ const newId = () => randomBytes(6).toString('hex');
 
 export type Stream = { id: string; no: number; part: string; title: string; note: string };
 // auto: progress follows the activity's tasks (closed of all) until someone sets it by hand.
-export type Activity = { id: string; streamId: string; title: string; start: string; end: string; ownerId: string; progress: number; auto: boolean; note: string };
+// base: the dates frozen when the lead set the baseline, to measure slippage against. afterId: the activity this one waits for.
+export type Activity = { id: string; streamId: string; title: string; start: string; end: string; ownerId: string; progress: number; auto: boolean; note: string; base?: { start: string; end: string }; afterId?: string };
 export type KeyDate = { id: string; title: string; date: string; streamId: string; doneAt: number };
 export type Note = { id: string; byId: string; text: string; at: number };
 export type STask = {
@@ -31,7 +32,7 @@ export type Table = { id: string; streamId: string; title: string; cols: string[
 export type Site = {
   id: string; slug: string; name: string; client: string; place: string; about: string; leadId: string; memberIds: string[];
   start: string; end: string; streams: Stream[]; acts: Activity[]; dates: KeyDate[]; tasks: STask[]; log: Entry[]; createdAt: number;
-  files?: SFile[]; pending?: Pending[]; folders?: { root: string; streams: Record<string, string> }; tables?: Table[]; designs?: Design[];
+  files?: SFile[]; pending?: Pending[]; folders?: { root: string; streams: Record<string, string> }; tables?: Table[]; designs?: Design[]; baseAt?: number; baseById?: string;
 };
 type All = { sites: Site[]; seeded: string[] };
 export type Seat = 'admin' | 'lead' | 'member' | 'client' | 'none';
@@ -204,6 +205,13 @@ export function actState(site: Site, a: Activity, today: string): ActState {
   if (a.end < today) return 'late';
   return a.start <= today ? 'running' : 'ahead';
 }
+// Days the activity now ends after (positive) or before (negative) its baseline end; null when there is nothing to compare.
+export const slipOf = (a: Activity) => (a.base && a.end ? dayNo(a.end) - dayNo(a.base.end) : null);
+// The activity this one waits for, when this one is planned to start before that one ends.
+export function clashOf(site: Site, a: Activity) {
+  const before = a.afterId ? site.acts.find((x) => x.id === a.afterId) : undefined;
+  return before && before.end && a.start && a.start <= before.end ? before : undefined;
+}
 export const ACT_LABEL: Record<ActState, string> = { done: 'Done', late: 'Late', running: 'Under way', ahead: 'Not started', unset: 'No dates yet' };
 export function summary(site: Site, today: string) {
   const acts = site.acts;
@@ -216,6 +224,7 @@ export function summary(site: Site, today: string) {
     unset: acts.filter((a) => !a.start || !a.end).length,
     open: open.length, lateTasks: open.filter((t) => t.due && t.due < today),
     missedDates: site.dates.filter((d) => !d.doneAt && d.date < today), next,
+    slipped: acts.filter((a) => (slipOf(a) ?? 0) > 0 && progressOf(site, a) < 100), clashes: acts.filter((a) => clashOf(site, a)),
   };
 }
 // The span the Gantt chart draws: whole months, from the earliest date to the latest (a year from the start when nothing ends later).
@@ -411,7 +420,15 @@ export const saveAct = (id: string, me: User, state: State, raw: Record<string, 
   const start = dateOr(raw.start, 'The start date'), end = dateOr(raw.end, 'The end date');
   if (!!start !== !!end) throw new Refused('Give both a start and an end date, or leave both empty.');
   if (end && end < start) throw new Refused('The end date is before the start date.');
-  const fields = { streamId: stream.id, title, start, end, ownerId: person(site, state, clean(raw.ownerId, 20), 'The owner'), auto, note: lines(raw.note, 2000) };
+  const afterId = clean(raw.afterId, 20);
+  if (afterId) {
+    if (!site.acts.some((a) => a.id === afterId) || afterId === have?.id) throw new Refused('Choose another activity for this one to start after.');
+    // following the chain of "starts after" from the chosen activity must never come back to this one
+    for (let at = site.acts.find((a) => a.id === afterId), hops = 0; at && have; at = site.acts.find((a) => a.id === at!.afterId), hops++) {
+      if (at.afterId === have.id || hops > site.acts.length) throw new Refused('Those activities would be waiting for each other in a circle.');
+    }
+  }
+  const fields = { streamId: stream.id, title, start, end, ownerId: person(site, state, clean(raw.ownerId, 20), 'The owner'), auto, note: lines(raw.note, 2000), afterId };
   if (have) {
     const moved = have.streamId !== stream.id;
     Object.assign(have, fields, auto ? {} : { progress });
@@ -430,9 +447,20 @@ export const removeAct = (id: string, me: User, state: State, actId: string) => 
   const a = site.acts.find((x) => x.id === actId);
   if (!a) throw new Refused('That activity no longer exists.');
   site.acts = site.acts.filter((x) => x !== a);
+  site.acts.forEach((x) => { if (x.afterId === a.id) x.afterId = ''; });
   site.tasks.forEach((t) => { if (t.actId === a.id) t.actId = ''; }); // its tasks stay, under the work stream
   (site.files ?? []).forEach((f) => { if (f.actId === a.id) f.actId = ''; });
   note(site, me, `Removed the activity ${a.title}.`);
+});
+// The baseline: today's planned dates, frozen. Later changes to an activity's dates show as slippage against it.
+export const setBaseline = (id: string, me: User, state: State) => on(id, me, state, (site, seat) => {
+  mustRun(seat);
+  const dated = site.acts.filter((a) => a.start && a.end);
+  if (!dated.length) throw new Refused('Give the activities their dates first; there is nothing to freeze yet.');
+  site.acts.forEach((a) => { if (a.start && a.end) a.base = { start: a.start, end: a.end }; else delete a.base; });
+  Object.assign(site, { baseAt: Date.now(), baseById: me.id });
+  note(site, me, `Set the baseline from today's dates of ${dated.length} ${dated.length === 1 ? 'activity' : 'activities'}.`);
+  return dated.length;
 });
 // Key dates
 export const saveDate = (id: string, me: User, state: State, raw: Record<string, unknown>) => on(id, me, state, (site, seat) => {

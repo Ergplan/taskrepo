@@ -24,6 +24,7 @@ function Overview({ c }: { c: Ctx }) {
   const { site, today } = c;
   const sum = summary(site, today);
   const late = sum.lateActs.length + sum.lateTasks.length + sum.missedDates.length;
+  const moved = sum.slipped.length + sum.clashes.length;
   return (
     <>
       <div className="ps-tiles">
@@ -33,13 +34,15 @@ function Overview({ c }: { c: Ctx }) {
         <div className={`glass ps-tile${late ? ' bad' : ''}`}><b>{late}</b><span>late {late === 1 ? 'item' : 'items'}</span></div>
         <Link className="glass ps-tile" href={`${link(site, { tab: 'plan' })}#keys`}><b>{sum.next ? longDate(sum.next.date) : 'None set'}</b><span>{sum.next ? `next key date: ${sum.next.title}` : 'next key date'}</span></Link>
       </div>
-      {(late > 0 || sum.unset > 0) && (
+      {(late > 0 || sum.unset > 0 || moved > 0) && (
         <section className="glass ps-box">
           <h3>Needs attention</h3>
           <ul className="ps-list">
             {sum.missedDates.map((d) => <li key={d.id}><span className="chip bad">Key date missed</span><b>{d.title}</b><span className="meta">{longDate(d.date)}</span></li>)}
             {sum.lateActs.map((a) => <li key={a.id}><span className="chip bad">Activity late</span><Link href={`${link(site, { tab: 'plan', act: a.id })}#a-${a.id}`}><b>{a.title}</b></Link><span className="meta">was due {longDate(a.end)}, {pct(site, a)}% done{a.ownerId ? `, ${c.name(a.ownerId)}` : ''}</span></li>)}
             {sum.lateTasks.map((t) => <li key={t.id}><span className="chip bad">Task late</span><Link href={link(site, { tab: 'tasks', task: t.id })}><b>{t.title}</b></Link><span className="meta">was due {longDate(t.due)}, {c.name(t.assigneeId)}</span></li>)}
+            {sum.slipped.map((a) => <li key={`s${a.id}`}><span className="chip bad">Slipped</span><Link href={`${link(site, { tab: 'plan', act: a.id })}#a-${a.id}`}><b>{a.title}</b></Link><span className="meta">now ends {longDate(a.end)}, baseline {longDate(a.base!.end)}</span></li>)}
+            {sum.clashes.map((a) => <li key={`c${a.id}`}><span className="chip warn">Order</span><Link href={`${link(site, { tab: 'plan', act: a.id })}#a-${a.id}`}><b>{a.title}</b></Link><span className="meta">is planned to start before the activity it waits for ends</span></li>)}
             {sum.unset > 0 && <li><span className="chip warn">Plan</span><Link href={link(site, { tab: 'plan' })}><b>{sum.unset} {sum.unset === 1 ? 'activity has' : 'activities have'} no dates yet</b></Link><span className="meta">{runs(c.seat) ? 'Set their dates on the Plan tab so they show on the Gantt chart.' : 'The project lead sets these on the Plan tab.'}</span></li>}
           </ul>
         </section>

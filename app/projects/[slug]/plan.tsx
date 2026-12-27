@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Cancel, Submit } from '../../client';
-import { actState, loadOf, longDate, monthOf, runs, span as spanOf, type Activity } from '../../../lib/sites';
-import { markDate, removeAct, removeDate, removeStream, saveAct, saveDate, saveStream } from '../actions';
+import { actState, clashOf, loadOf, longDate, monthOf, runs, slipOf, span as spanOf, type Activity } from '../../../lib/sites';
+import { markDate, removeAct, removeDate, removeStream, saveAct, saveDate, saveStream, setBaseline } from '../actions';
+import { when } from './bits';
 import { ActChip, type Ctx, Empty, Ids, link, Meter, pct, span, TONE } from './bits';
 
 // The form for one activity. The lead sets everything; the activity's owner reports progress and notes.
@@ -27,6 +28,12 @@ export function ActForm({ c, a, streamId }: { c: Ctx; a?: Activity; streamId?: s
           </label>
           <label>Starts<input type="date" name="start" defaultValue={a?.start} /></label>
           <label>Ends<input type="date" name="end" defaultValue={a?.end} /></label>
+          <label className="wide">Starts after, if it has to wait for another activity
+            <select name="afterId" defaultValue={a?.afterId ?? ''}>
+              <option value="">Nothing: it can start on its own</option>
+              {c.site.acts.filter((x) => x.id !== a?.id).map((x) => <option key={x.id} value={x.id}>{x.title.slice(0, 90)}</option>)}
+            </select>
+          </label>
         </>
       ) : <p className="meta wide">{a?.title}</p>}
       <label>Progress, percent<input type="number" name="progress" min={0} max={100} step={5} defaultValue={a ? pct(c.site, a) : 0} /></label>
@@ -34,6 +41,18 @@ export function ActForm({ c, a, streamId }: { c: Ctx; a?: Activity; streamId?: s
       <label className="wide">Notes<textarea name="note" rows={2} maxLength={2000} defaultValue={a?.note} /></label>
       <div className="formacts"><Submit>{a ? 'Save activity' : 'Add activity'}</Submit><Cancel /></div>
     </form>
+  );
+}
+// How an activity stands against the baseline and against the activity it waits for.
+export function ActFlags({ c, a }: { c: Ctx; a: Activity }) {
+  const slip = slipOf(a), clash = clashOf(c.site, a);
+  const after = a.afterId ? c.site.acts.find((x) => x.id === a.afterId) : undefined;
+  return (
+    <>
+      {slip !== null && slip !== 0 && <span className={`chip ${slip > 0 ? 'bad' : 'good'}`}>{slip > 0 ? `Slipped ${slip} ${slip === 1 ? 'day' : 'days'}` : `${-slip} ${slip === -1 ? 'day' : 'days'} ahead of baseline`}</span>}
+      {clash && <span className="chip warn">Starts before {clash.title.slice(0, 50)} ends</span>}
+      {after && !clash && <span className="meta">after {after.title.slice(0, 60)}</span>}
+    </>
   );
 }
 export function ActRemove({ c, a }: { c: Ctx; a: Activity }) {
@@ -87,6 +106,7 @@ function Gantt({ c, open }: { c: Ctx; open: string }) {
                     <div key={a.id} className={`g-row${open === a.id ? ' on' : ''}`}>
                       <div className="g-name"><Link href={`${link(site, { tab: 'plan', act: a.id })}#a-${a.id}`} title={a.title}>{a.title}</Link></div>
                       <div className="g-track">
+                        {a.base && (a.base.start !== a.start || a.base.end !== a.end) && <span className="g-base" style={{ left: `${g.at(a.base.start)}%`, width: `${g.width(a.base.start, a.base.end)}%` }} title={`Baseline: ${longDate(a.base.start)} to ${longDate(a.base.end)}`} />}
                         {a.start ? (
                           <Link href={`${link(site, { tab: 'plan', act: a.id })}#a-${a.id}`} className={`g-bar ${TONE[st]}`} style={{ left: `${g.at(a.start)}%`, width: `${g.width(a.start, a.end)}%` }} title={`${a.title}: ${span(a)}, ${p}% done${a.ownerId ? `, ${c.name(a.ownerId)}` : ''}`}>
                             <i style={{ width: `${p}%` }} />{g.width(a.start, a.end) >= 4 && <b>{p}%</b>}
@@ -101,7 +121,7 @@ function Gantt({ c, open }: { c: Ctx; open: string }) {
           </div>
         </div>
       </div>
-      <p className="g-legend"><span className="k go" /> Under way <span className="k good" /> Done <span className="k bad" /> Late <span className="k" /> Not started <span className="kd" /> Key date</p>
+      <p className="g-legend"><span className="k go" /> Under way <span className="k good" /> Done <span className="k bad" /> Late <span className="k" /> Not started <span className="kd" /> Key date <span className="kb" /> Baseline, where the dates have moved</p>
     </div>
   );
 }
@@ -180,6 +200,18 @@ export function Plan({ c, view, month, open }: { c: Ctx; view: string; month: st
         </nav>
       </div>
       {view === 'calendar' ? <Calendar c={c} month={month} /> : view === 'heat' ? <Heat c={c} /> : <Gantt c={c} open={open} />}
+      <div className="ps-top ps-baseline">
+        <p className="meta">{site.baseAt ? `Baseline set on ${when(site.baseAt)} by ${c.name(site.baseById ?? '')}. Dates changed since then show as slippage.` : 'No baseline yet. Once the dates are agreed, set the baseline so later changes show as slippage.'}</p>
+        {lead && (
+          <details name="ps-add">
+            <summary className="btn sm">{site.baseAt ? 'Set a new baseline' : 'Set baseline'}</summary>
+            <form action={setBaseline} className="stack"><Ids c={c} />
+              <p className="meta">Freeze today&rsquo;s planned dates as the baseline?{site.baseAt ? ' This replaces the earlier baseline, and the slippage shown so far is cleared.' : ''}</p>
+              <div className="formacts"><Submit busy="Saving…">{site.baseAt ? 'Replace the baseline' : 'Set the baseline'}</Submit><Cancel /></div>
+            </form>
+          </details>
+        )}
+      </div>
 
       <section className="glass ps-box" id="keys">
         <div className="ps-top"><h3>Key dates</h3>
@@ -277,7 +309,7 @@ export function Plan({ c, view, month, open }: { c: Ctx; view: string; month: st
                       <li key={a.id} id={`a-${a.id}`} className={`ps-act${open === a.id ? ' on' : ''}`}>
                         <b>{a.title}</b>
                         <span className="meta">{span(a)}{a.ownerId ? `, ${c.name(a.ownerId)}` : ', no owner yet'}</span>
-                        <ActChip s={st} /><Meter value={pct(site, a)} tone={TONE[st]} /><span className="ps-pct">{pct(site, a)}%</span>
+                        <ActChip s={st} /><Meter value={pct(site, a)} tone={TONE[st]} /><span className="ps-pct">{pct(site, a)}%</span><ActFlags c={c} a={a} />
                         {a.note && <p className="ps-note">{a.note}</p>}
                         {mine && (
                           <span className="acts">
