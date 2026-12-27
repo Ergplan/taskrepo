@@ -5,6 +5,9 @@ import { anyUser, newToken } from '../../lib/auth';
 import { change, getState, shortDate, type State, type User } from '../../lib/data';
 import { type Mail, mailOn, notify } from '../../lib/mail';
 import * as ps from '../../lib/sites';
+import { DriveError } from '../../lib/drive';
+import * as pf from '../../lib/site-files';
+import * as pt from '../../lib/site-tables';
 
 class Stop extends Error {}
 const WEEK = 7 * 864e5;
@@ -43,7 +46,7 @@ async function run(form: FormData, work: (me: User, state: State, siteId: string
   try {
     said = await work(me, state, text(form, 'site'));
   } catch (e) {
-    if (e instanceof Stop || e instanceof ps.Refused) go(back, 'error', e.message);
+    if (e instanceof Stop || e instanceof ps.Refused || e instanceof DriveError) go(back, 'error', e.message);
     console.error('projects:', e);
     go(back, 'error', 'That did not save. Try again in a moment.');
   }
@@ -204,4 +207,45 @@ export const commentTask = async (form: FormData) => run(form, async (me, state,
 export const removeTask = async (form: FormData) => run(form, async (me, state, id) => {
   await ps.removeTask(id, me, state, text(form, 'id'));
   return 'Task deleted.';
+});
+
+// Files (uploads go through /api/projects/files; these are the buttons beside a file)
+export const removeFile = async (form: FormData) => run(form, async (me, state, id) => {
+  const f = await pf.removeFile(id, me, state, text(form, 'id'));
+  return `${f.name} removed. It stays in the shared drive's bin for 30 days.`;
+});
+export const shareFile = async (form: FormData) => run(form, async (me, state, id) => {
+  const on = text(form, 'shared') === '1';
+  const { out } = await pf.shareFile(id, me, state, text(form, 'id'), on);
+  return on ? `${out.name} is now shared with the client.` : `${out.name} is no longer shared with the client.`;
+});
+export const checkDrive = async (form: FormData) => run(form, async (me, state, id) => {
+  const site = (await ps.allSites(state)).find((s) => s.id === id);
+  if (!site || ps.seatOf(site, me, state) !== 'admin') throw new Stop('Only an admin can check the connection.');
+  const s = await pf.driveStatus();
+  if (!s.ok) throw new Stop(s.text);
+  return s.text;
+});
+
+// Tables
+export const addTable = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out } = await pt.addTable(id, me, state, fields(form));
+  return `Table ${out.title} added.`;
+});
+export const shareTable = async (form: FormData) => run(form, async (me, state, id) => {
+  const on = text(form, 'shared') === '1';
+  const { out } = await pt.shareTable(id, me, state, text(form, 'id'), on);
+  return on ? `${out.title} is now shared with the client.` : `${out.title} is no longer shared with the client.`;
+});
+export const removeTable = async (form: FormData) => run(form, async (me, state, id) => {
+  await pt.removeTable(id, me, state, text(form, 'id'));
+  return 'Table removed.';
+});
+export const saveRow = async (form: FormData) => run(form, async (me, state, id) => {
+  await pt.saveRow(id, me, state, text(form, 'table'), text(form, 'row'), fields(form));
+  return text(form, 'row') ? 'Row saved.' : 'Row added.';
+});
+export const removeRow = async (form: FormData) => run(form, async (me, state, id) => {
+  await pt.removeRow(id, me, state, text(form, 'table'), text(form, 'row'));
+  return 'Row removed.';
 });

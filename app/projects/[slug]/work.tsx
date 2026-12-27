@@ -3,7 +3,9 @@ import { Cancel, Submit } from '../../client';
 import { actState, longDate, runs, works, type Stream, type STask } from '../../../lib/sites';
 import { addTask, closeTask, commentTask, removeTask, reopenTask, saveStream, saveTask } from '../actions';
 import { ActChip, type Ctx, dueChip, Empty, Ids, link, Meter, pct, span, TONE, when } from './bits';
+import { FileRows, Tables, UploadBox } from './files';
 import { ActForm, ActRemove } from './plan';
+import { filesOf } from '../../../lib/site-files';
 
 // Where a task belongs: a whole work stream ("s:id") or one of its activities ("a:id"). The action reads this one field.
 function WhereField({ c, t, streamId }: { c: Ctx; t?: STask; streamId?: string }) {
@@ -82,7 +84,14 @@ function TaskRow({ c, t, open }: { c: Ctx; t: STask; open: boolean }) {
               {t.comments.map((x) => <li key={x.id}><b>{c.name(x.byId)}</b> <small>{when(x.at)}</small><p>{x.text}</p></li>)}
             </ul>
           )}
+          <FileRows c={c} files={filesOf(site, seat).filter((f) => f.taskId === t.id)} none="" />
           <div className="acts">
+            {works(seat) && (
+              <details name={`ta-${t.id}`}>
+                <summary className="btn sm">Attach files</summary>
+                <UploadBox c={c} taskId={t.id} />
+              </details>
+            )}
             {isOpen && can && (
               <details name={`ta-${t.id}`}>
                 <summary className="btn sm">Close with update</summary>
@@ -236,6 +245,12 @@ export function StreamTab({ c, s, open, act }: { c: Ctx; s: Stream; open: string
           </ul>
         </section>
       )}
+      <Tables c={c} s={s} />
+      <section className="glass ps-box">
+        <div className="ps-top"><h3>Files</h3></div>
+        <UploadBox c={c} where={`s:${s.id}`} />
+        <FileRows c={c} files={filesOf(site, c.seat).filter((f) => f.streamId === s.id)} none={c.seat === 'client' ? 'No files have been shared with you in this work stream.' : 'No files in this work stream yet.'} />
+      </section>
       <section className="glass ps-box">
         <div className="ps-top"><h3>Tasks</h3><NewTask c={c} streamId={s.id} /></div>
         <TaskList c={c} tasks={openTasks} open={open} none="No open tasks in this work stream." />

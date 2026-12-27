@@ -3,7 +3,7 @@ import type { State, User } from '../../../lib/data';
 import { ACT_LABEL, type ActState, longDate, progressOf, type Activity, type Seat, type Site, type STask } from '../../../lib/sites';
 
 // What every part of a project page needs: the project, who is looking and from which seat, and where "back" is.
-export type Ctx = { site: Site; seat: Seat; me: User; state: State; today: string; here: string; name: (id: string) => string; people: User[] };
+export type Ctx = { site: Site; seat: Seat; me: User; state: State; today: string; here: string; name: (id: string) => string; people: User[]; edit: string };
 export type Where = { tab?: string; view?: string; m?: string; task?: string; act?: string; show?: string; edit?: string };
 
 export function link(site: Site, w: Where = {}) {

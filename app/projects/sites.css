@@ -167,6 +167,25 @@
 .ps-heat td.h4 { background: var(--ps-go); color: #fff; font-weight: 600; }
 .ps-heat td.hbad { background: var(--negative-soft); color: var(--negative); font-weight: 600; }
 
+/* Files and tables */
+.ps-up { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+.ps-up label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.ps-up input[type='file'] { max-width: 320px; font: inherit; font-weight: 400; }
+.ps-uplines { flex-basis: 100%; display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.ps-uplines li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ps-uplines li span { flex: 1 1 200px; overflow-wrap: anywhere; }
+.ps-uplines progress { width: 160px; accent-color: var(--accent); }
+.ps-uplines li.good b { color: var(--positive); }
+.ps-uplines li.bad b, .ps-uperr { color: var(--negative); font-size: 13px; font-weight: 600; }
+.ps-files > li > b { flex: 1 1 260px; overflow-wrap: anywhere; }
+.ps-grid td { vertical-align: top; overflow-wrap: anywhere; }
+.ps-grid th, .ps-grid td { min-width: 96px; }
+.ps-rowacts { min-width: 0 !important; text-align: right; }
+.ps-edit { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: var(--accent-soft); }
+.ps-edit h4 { font-size: 14.5px; font-weight: 600; }
+.ps-box { scroll-margin-top: 20px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 /* A client's own person sees the page without the team's left menu */
 .ps-guest { width: min(1180px, 100%); margin: 0 auto; }
 

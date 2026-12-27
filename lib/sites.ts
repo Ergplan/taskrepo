@@ -20,9 +20,17 @@ export type STask = {
   priority: 'high' | 'normal' | 'low'; due: string; status: 'open' | 'closed'; createdAt: number; closedAt: number; closedById: string; update: string; comments: Note[];
 };
 export type Entry = { id: string; at: number; byId: string; text: string };
+// A file kept in the project's folder on Google Drive. `taskId` and `actId` say what it is attached to, if anything.
+export type SFile = { shared?: boolean; id: string; driveId: string; link: string; name: string; type: string; size: number; streamId: string; actId: string; taskId: string; byId: string; at: number };
+// An upload under way: `session` is the address Drive gave for the file's bytes. It never leaves the server.
+export type Pending = { id: string; session: string; name: string; type: string; size: number; streamId: string; actId: string; taskId: string; byId: string; at: number };
+// A table of facts a work stream keeps: vendors compared, lenders approached, a daily site log and so on.
+export type Row = { id: string; cells: string[]; byId: string; at: number };
+export type Table = { id: string; streamId: string; title: string; cols: string[]; rows: Row[] };
 export type Site = {
   id: string; slug: string; name: string; client: string; place: string; about: string; leadId: string; memberIds: string[];
   start: string; end: string; streams: Stream[]; acts: Activity[]; dates: KeyDate[]; tasks: STask[]; log: Entry[]; createdAt: number;
+  files?: SFile[]; pending?: Pending[]; folders?: { root: string; streams: Record<string, string> }; tables?: Table[];
 };
 type All = { sites: Site[]; seeded: string[] };
 export type Seat = 'admin' | 'lead' | 'member' | 'client' | 'none';
@@ -87,6 +95,22 @@ function fromSeed(s: Seed, state: State): Site {
   };
 }
 
+// Starter tables for Satya's work streams, by the stream's place in the proposal.
+const SATYA_TABLES: [number, string, string[]][] = [
+  [1, 'Vendor comparison', ['Vendor', 'Item', 'Quoted rate', 'Benchmark rate', 'Remarks', 'Status']],
+  [1, 'Daily site log', ['Date', 'Progress today', 'Issues', 'Next step']],
+  [2, 'Lenders', ['Lender', 'Applied on', 'Amount', 'Status', 'Next step']],
+  [3, 'C&I prospects', ['Client', 'Load or capacity', 'Proposal sent on', 'Status', 'Next step']],
+  [4, 'BESS shortlist', ['Supplier', 'Model', 'Capacity', 'Price', 'Remarks', 'Status']],
+];
+function satyaTables(site: Site) {
+  for (const [no, title, cols] of SATYA_TABLES) {
+    const stream = site.streams.find((s) => s.no === no);
+    if (!stream || (site.tables ?? []).some((t) => t.streamId === stream.id && t.title === title)) continue;
+    site.tables = [...(site.tables ?? []), { id: newId(), streamId: stream.id, title, cols, rows: [] }];
+  }
+}
+
 // ---- storage. The left menu reads a copy up to 20 seconds old; a project page always reads storage.
 type Memo = { data: All; at: number } | null;
 const shared = globalThis as unknown as { __jwSites?: Memo };
@@ -118,13 +142,18 @@ async function edit<R>(change: (all: All) => R): Promise<R> {
 // Every project, adding the starting two the first time the Projects page is opened.
 export async function allSites(state: State): Promise<Site[]> {
   const all = await read();
-  const missing = SEEDS.filter((s) => !all.seeded.includes(s.key));
+  const missing = [...SEEDS.map((s) => s.key), 'satya-tables'].filter((k) => !all.seeded.includes(k));
   if (!missing.length) return all.sites;
   return edit((doc) => {
     for (const s of SEEDS) {
       if (doc.seeded.includes(s.key)) continue;
       doc.seeded.push(s.key);
       if (!doc.sites.some((x) => x.slug === s.slug)) doc.sites.push(fromSeed(s, state));
+    }
+    if (!doc.seeded.includes('satya-tables')) {
+      doc.seeded.push('satya-tables');
+      const satya = doc.sites.find((x) => x.slug === 'satya-renewables');
+      if (satya) satyaTables(satya);
     }
     return doc.sites;
   });
@@ -244,7 +273,7 @@ export function monthOf(site: Site, month: string, today: string) {
 }
 
 // ---- changes. Each one checks who is asking, checks what was typed, and writes one line in the project's log.
-const clean = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+export const clean = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const lines = (v: unknown, max: number) => String(v ?? '').replace(/\r/g, '').trim().slice(0, max);
 const dateOr = (v: unknown, what: string) => {
   const s = String(v ?? '').trim();
@@ -255,12 +284,12 @@ function need(text: string, what: string, min = 3) {
   if (text.length < min) throw new Refused(`${what} needs at least ${min} letters.`);
   return text;
 }
-const note = (site: Site, me: User, text: string) => {
+export const note = (site: Site, me: User, text: string) => {
   site.log.unshift({ id: newId(), at: Date.now(), byId: me.id, text });
   site.log.length = Math.min(site.log.length, 400);
 };
 // Open the project for a change: refuses anyone without a seat, then runs the change on a fresh copy and saves it.
-async function on<R>(siteId: string, me: User, state: State, change: (site: Site, seat: Seat) => R): Promise<{ out: R; site: Site }> {
+export async function on<R>(siteId: string, me: User, state: State, change: (site: Site, seat: Seat) => R): Promise<{ out: R; site: Site }> {
   return edit((all) => {
     const site = all.sites.find((s) => s.id === siteId);
     const seat = site ? seatOf(site, me, state) : 'none';
@@ -355,6 +384,7 @@ export const removeStream = (id: string, me: User, state: State, streamId: strin
   const s = site.streams.find((x) => x.id === streamId);
   if (!s) throw new Refused('That work stream no longer exists.');
   if (site.acts.some((a) => a.streamId === s.id) || site.tasks.some((t) => t.streamId === s.id)) throw new Refused('Remove or move its activities and tasks first.');
+  if ((site.files ?? []).some((f) => f.streamId === s.id) || (site.tables ?? []).some((t) => t.streamId === s.id)) throw new Refused('Remove its files and tables first.');
   site.streams = site.streams.filter((x) => x !== s);
   site.streams.forEach((x, i) => (x.no = i + 1));
   site.dates.forEach((d) => { if (d.streamId === s.id) d.streamId = ''; });
@@ -400,6 +430,7 @@ export const removeAct = (id: string, me: User, state: State, actId: string) => 
   if (!a) throw new Refused('That activity no longer exists.');
   site.acts = site.acts.filter((x) => x !== a);
   site.tasks.forEach((t) => { if (t.actId === a.id) t.actId = ''; }); // its tasks stay, under the work stream
+  (site.files ?? []).forEach((f) => { if (f.actId === a.id) f.actId = ''; });
   note(site, me, `Removed the activity ${a.title}.`);
 });
 // Key dates
@@ -452,7 +483,7 @@ export const addTask = (id: string, me: User, state: State, raw: Record<string, 
   return task;
 });
 const holds = (t: STask, me: User, seat: Seat) => runs(seat) || (works(seat) && (t.assigneeId === me.id || t.createdById === me.id));
-const taskOf = (site: Site, taskId: string) => {
+export const taskOf = (site: Site, taskId: string) => {
   const t = site.tasks.find((x) => x.id === taskId);
   if (!t) throw new Refused('That task no longer exists.');
   return t;
@@ -493,5 +524,6 @@ export const removeTask = (id: string, me: User, state: State, taskId: string) =
   mustRun(seat);
   const t = taskOf(site, taskId);
   site.tasks = site.tasks.filter((x) => x !== t);
+  (site.files ?? []).forEach((f) => { if (f.taskId === t.id) f.taskId = ''; }); // its files stay, under the work stream
   note(site, me, `Deleted the task ${t.title}.`);
 });
