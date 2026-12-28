@@ -1,0 +1,441 @@
+{
+ "made": "2026-12-28",
+ "chapters": [
+  {
+   "id": "signin",
+   "title": "Signing in and finding your way",
+   "about": "The sign-in page, the left menu, your views and how to hide the menu.",
+   "admin": false,
+   "seconds": 48.6,
+   "bytes": 1549514,
+   "steps": [
+    {
+     "id": "open",
+     "say": "Welcome to jouleWise Tasks. Open tasks dot joulewise dot tech and sign in with the email and password you set from your invitation link.",
+     "from": 0.0,
+     "to": 9.49
+    },
+    {
+     "id": "menu",
+     "say": "The left menu is how you move around. Tasks, Clients, Activity, Messages, Ask Claude, Proposals, this Tutorial and Team are at the top.",
+     "from": 9.49,
+     "to": 18.61
+    },
+    {
+     "id": "views",
+     "say": "Under that are your views. All open shows every open task in the team. Mine shows only what is assigned to you, and Overdue shows what is late.",
+     "from": 18.61,
+     "to": 29.58
+    },
+    {
+     "id": "folders",
+     "say": "Lower down are the client pages, your projects, and one folder for each client. Click a client to see only its tasks.",
+     "from": 29.58,
+     "to": 38.33
+    },
+    {
+     "id": "hide",
+     "say": "When you want more room, hide the menu with the small button beside the name. The Menu button brings it back, and your choice is remembered.",
+     "from": 38.33,
+     "to": 48.56
+    }
+   ]
+  },
+  {
+   "id": "assign",
+   "title": "Clients and assigning a task",
+   "about": "Add a client, then give someone a task with a priority and a due date.",
+   "admin": false,
+   "seconds": 38.77,
+   "bytes": 1352333,
+   "steps": [
+    {
+     "id": "client",
+     "say": "Every task belongs to a client, so start with the client. Choose New client, type the name and add it. If a similar name already exists, the app asks before making a duplicate.",
+     "from": 0.0,
+     "to": 12.82
+    },
+    {
+     "id": "open",
+     "say": "Open the client from the left menu. Everything you add here is filed under Greenfield Dairy.",
+     "from": 12.82,
+     "to": 19.35
+    },
+    {
+     "id": "form",
+     "say": "Choose Assign a task. Say what needs doing in one clear line, add details if they help, and pick the person who will do it.",
+     "from": 19.35,
+     "to": 29.21
+    },
+    {
+     "id": "due",
+     "say": "Set the priority and the due date, then assign. The person gets an email, and the task shows in their Mine view straight away.",
+     "from": 29.21,
+     "to": 38.7
+    }
+   ]
+  },
+  {
+   "id": "work",
+   "title": "Working on a task",
+   "about": "Start a task, tag a teammate, comment, and close it with an update.",
+   "admin": false,
+   "seconds": 47.87,
+   "bytes": 1428989,
+   "steps": [
+    {
+     "id": "mine",
+     "say": "Mine is your to-do list. Each task shows its client, its priority and when it is due. Press Start when you begin, so the team can see it is under way.",
+     "from": 0.0,
+     "to": 12.08
+    },
+    {
+     "id": "tag",
+     "say": "If a teammate is helping, tag them. They are told, and the task shows them as working on it too.",
+     "from": 12.08,
+     "to": 20.09
+    },
+    {
+     "id": "comment",
+     "say": "Use comments for questions and progress. Everyone involved in the task gets the comment by email.",
+     "from": 20.09,
+     "to": 26.62
+    },
+    {
+     "id": "close",
+     "say": "When the work is done, choose Close with update and write what was done. A task cannot be closed without an update, so the result is always on record.",
+     "from": 26.62,
+     "to": 37.96
+    },
+    {
+     "id": "closed",
+     "say": "Closed tasks move to the Closed view. The person who assigned the task can rate the work there, or reopen it if something is missing.",
+     "from": 37.96,
+     "to": 47.83
+    }
+   ]
+  },
+  {
+   "id": "claude",
+   "title": "Ask Claude",
+   "about": "The assistant inside the app: ask about the work, or have it do something after you approve.",
+   "admin": false,
+   "seconds": 46.93,
+   "bytes": 1384196,
+   "steps": [
+    {
+     "id": "what",
+     "say": "Ask Claude is the assistant inside the app. It knows the tasks, clients and people, and it can answer questions or do things for you. Start from a sample question, or type your own.",
+     "from": 0.0,
+     "to": 13.2
+    },
+    {
+     "id": "ask",
+     "say": "Ask in plain words. Here Claude looks up my open tasks and answers with a link to the first one.",
+     "from": 13.2,
+     "to": 21.21
+    },
+    {
+     "id": "do",
+     "say": "You can also ask it to do something, such as assign a task. Claude never changes anything by itself. It shows exactly what it is about to do, and waits for you.",
+     "from": 21.21,
+     "to": 33.67
+    },
+    {
+     "id": "approve",
+     "say": "Approve, and the task is created and the person is told. Cancel, and nothing changes. You can also attach a file, such as meeting notes, and Claude will read it and suggest the updates.",
+     "from": 33.67,
+     "to": 46.87
+    }
+   ]
+  },
+  {
+   "id": "proposals",
+   "title": "Proposals",
+   "about": "Build a client proposal from standard blocks of scope and download it on the letterhead.",
+   "admin": false,
+   "seconds": 50.07,
+   "bytes": 1795514,
+   "steps": [
+    {
+     "id": "new",
+     "say": "Proposals are built from standard blocks of scope, so the wording and the fees stay consistent from one client to the next. Choose New proposal.",
+     "from": 0.0,
+     "to": 9.86
+    },
+    {
+     "id": "blocks",
+     "say": "Pick the client and the letterhead, then tick the blocks of work this client needs. The blocks are grouped by area: open access and trading, solar and storage, energy audit, advisory, and retainers.",
+     "from": 9.86,
+     "to": 22.69
+    },
+    {
+     "id": "make",
+     "say": "Make the proposal. Each block arrives with its standard wording and fee, and you can adjust both for this client.",
+     "from": 22.69,
+     "to": 30.7
+    },
+    {
+     "id": "address",
+     "say": "Fill in who it is addressed to. The page saves as you type, and the total at the side follows the fees.",
+     "from": 30.7,
+     "to": 39.45
+    },
+    {
+     "id": "download",
+     "say": "When it reads well, download it as a Word file or a PDF. Once the client accepts, Make tasks turns the proposal into tasks for the team.",
+     "from": 39.45,
+     "to": 50.06
+    }
+   ]
+  },
+  {
+   "id": "clientpage",
+   "title": "Client pages",
+   "about": "A page shared with the client’s own team, open only to people an admin allows.",
+   "admin": false,
+   "seconds": 32.6,
+   "bytes": 1061952,
+   "steps": [
+    {
+     "id": "open",
+     "say": "A client page is shared with the client’s own team. Haldiram’s page lists the work at every plant, and both teams update it. Open it from Client pages in the left menu.",
+     "from": 0.0,
+     "to": 12.46
+    },
+    {
+     "id": "plant",
+     "say": "Each tab is a plant. Pick one to see its tasks, then open a task to see its milestones, files and comments on the right.",
+     "from": 12.46,
+     "to": 22.32
+    },
+    {
+     "id": "access",
+     "say": "Admins decide who may open a client page, under Who can open them. The client’s people see that one page and nothing else in the app.",
+     "from": 22.32,
+     "to": 32.55
+    }
+   ]
+  },
+  {
+   "id": "projects",
+   "title": "Projects: the overview and the team",
+   "about": "Open a project, read its overview, choose the lead and add the team.",
+   "admin": false,
+   "seconds": 44.93,
+   "bytes": 1380609,
+   "steps": [
+    {
+     "id": "list",
+     "say": "Projects are for longer engagements that need a plan, a team and files. You only see the projects you are part of. Open Satya Renewables.",
+     "from": 0.0,
+     "to": 9.86
+    },
+    {
+     "id": "overview",
+     "say": "The header shows the lead, the dates and how much of the plan is done. Overview gathers what needs attention, the progress of each work stream, and recent changes.",
+     "from": 9.86,
+     "to": 21.21
+    },
+    {
+     "id": "tabs",
+     "say": "The tabs across the top are Plan, Tasks, Files, Design studio and People. Under them is one pill for each work stream of the contract.",
+     "from": 21.21,
+     "to": 31.07
+    },
+    {
+     "id": "lead",
+     "say": "Start on the People tab. An admin chooses the project lead, who then plans the work and manages the team.",
+     "from": 31.07,
+     "to": 39.08
+    },
+    {
+     "id": "member",
+     "say": "Then add the team members. Only the people added here can see the project.",
+     "from": 39.08,
+     "to": 44.87
+    }
+   ]
+  },
+  {
+   "id": "plan",
+   "title": "Projects: the plan",
+   "about": "Set owners and dates, read the Gantt chart, calendar and heat map, add key dates and set the baseline.",
+   "admin": false,
+   "seconds": 54.17,
+   "bytes": 2313565,
+   "steps": [
+    {
+     "id": "pen",
+     "say": "The Plan tab is where the lead schedules the work. Every activity from the contract is listed under its work stream. Use the pen at the end of a line to set its owner and dates.",
+     "from": 0.0,
+     "to": 13.94
+    },
+    {
+     "id": "after",
+     "say": "Do the same for the next activity. It can be told to start only after another one finishes, and the plan then warns you if the dates clash.",
+     "from": 13.94,
+     "to": 24.91
+    },
+    {
+     "id": "views",
+     "say": "The Gantt chart now shows both bars against the months, with today marked. Switch to Calendar or Heat map to see the same plan month by month, or as the workload on each person.",
+     "from": 24.91,
+     "to": 38.1
+    },
+    {
+     "id": "keydate",
+     "say": "Add key dates for milestones, such as the award of the EPC contract. They show as diamonds on the chart.",
+     "from": 38.1,
+     "to": 46.11
+    },
+    {
+     "id": "baseline",
+     "say": "When the dates are agreed, set the baseline. From then on, any change of dates shows as slippage against it.",
+     "from": 46.11,
+     "to": 54.13
+    }
+   ]
+  },
+  {
+   "id": "stream",
+   "title": "Projects: work streams and tasks",
+   "about": "Notes, tasks, tables and progress inside one work stream.",
+   "admin": false,
+   "seconds": 52.37,
+   "bytes": 1777185,
+   "steps": [
+    {
+     "id": "notes",
+     "say": "Each work stream has its own page with its activities, key dates, tables, files and tasks. The pen beside the name opens its notes, where the lead records the approach and what is agreed.",
+     "from": 0.0,
+     "to": 13.2
+    },
+    {
+     "id": "task",
+     "say": "Add a task under an activity and give it to a team member with a due date. Project tasks reach that person by email and appear in their morning summary.",
+     "from": 13.2,
+     "to": 24.91
+    },
+    {
+     "id": "table",
+     "say": "Tables keep structured lists, such as a vendor comparison. Add a row for each vendor, and share the table with the client when it is ready.",
+     "from": 24.91,
+     "to": 35.14
+    },
+    {
+     "id": "progress",
+     "say": "The owner of an activity reports progress with the pen, or leaves the app to work it out from the tasks that are closed.",
+     "from": 35.14,
+     "to": 44.63
+    },
+    {
+     "id": "close",
+     "say": "A project task is closed like any other task: choose Close with update and say what was done.",
+     "from": 44.63,
+     "to": 52.33
+    }
+   ]
+  },
+  {
+   "id": "files",
+   "title": "Projects: files and the design studio",
+   "about": "Upload project files to the shared drive, then lay out a solar and battery plant on a piece of land.",
+   "admin": false,
+   "seconds": 61.73,
+   "bytes": 3057286,
+   "steps": [
+    {
+     "id": "upload",
+     "say": "Files are saved to the company’s Google shared drive, through the app. Choose the files, pick the work stream they belong to, and upload. A file stays with the team until you share it with the client.",
+     "from": 0.0,
+     "to": 14.31
+    },
+    {
+     "id": "design",
+     "say": "The Design studio turns a piece of land into an indicative solar and battery layout. Start a design and give its land: an outline file from Google Earth or a drawing, a marked picture, or simply its length and width.",
+     "from": 14.31,
+     "to": 29.73
+    },
+    {
+     "id": "drawing",
+     "say": "The drawing shows the module blocks, the inverters, the substation and the battery yard on your land. Click any part to see the makes you can choose and what each would give on this land. The equipment figures are typical values until they are checked against datasheets.",
+     "from": 29.73,
+     "to": 47.74
+    },
+    {
+     "id": "yield",
+     "say": "Enter the yearly irradiation at the site, from Solargis, Meteonorm or a PVsyst report, and the studio estimates the generation and the CUF. It is a rule of thumb to start a conversation, not a simulation.",
+     "from": 47.74,
+     "to": 61.68
+    }
+   ]
+  },
+  {
+   "id": "client",
+   "title": "Projects: giving the client access",
+   "about": "Add the client’s person and choose what they can see.",
+   "admin": false,
+   "seconds": 21.23,
+   "bytes": 638903,
+   "steps": [
+    {
+     "id": "add",
+     "say": "To let the client follow the project, add their person on the People tab. They receive a link to set a password, and they can open this project only.",
+     "from": 0.0,
+     "to": 11.34
+    },
+    {
+     "id": "share",
+     "say": "The client sees the plan and can comment. Files, tables and designs stay with the team until you press Share with client on each one.",
+     "from": 11.34,
+     "to": 21.2
+    }
+   ]
+  },
+  {
+   "id": "fees",
+   "title": "Projects: fees, for admins",
+   "about": "Fee terms, the invoice schedule and payments. Only admins see this tab.",
+   "admin": true,
+   "seconds": 27.97,
+   "bytes": 929178,
+   "steps": [
+    {
+     "id": "terms",
+     "say": "The Fees tab is visible to admins only. Record the fee terms once, and the app lays out the schedule of invoices.",
+     "from": 0.0,
+     "to": 8.75
+    },
+    {
+     "id": "invoice",
+     "say": "Record each invoice when it is raised, and the payment when it arrives, so what is outstanding is always clear. The figures in this film are made up.",
+     "from": 8.75,
+     "to": 27.92
+    }
+   ]
+  },
+  {
+   "id": "team",
+   "title": "The team, for admins",
+   "about": "Add a person and send their invitation.",
+   "admin": true,
+   "seconds": 23.83,
+   "bytes": 725328,
+   "steps": [
+    {
+     "id": "add",
+     "say": "Admins add people on the Team page. Enter the name and email. The person gets an invitation link and sets their own password, so nobody else ever knows it.",
+     "from": 0.0,
+     "to": 11.34
+    },
+    {
+     "id": "end",
+     "say": "That is the whole workflow: clients and tasks, Ask Claude, proposals, client pages, and projects with a plan, files and designs. Open any chapter again from the list whenever you need it.",
+     "from": 11.34,
+     "to": 23.8
+    }
+   ]
+  }
+ ]
+}

@@ -129,6 +129,7 @@ const items = [
   { href: '/team', label: 'Team', d: 'M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.9 3.5 3 3.5 5.7' },
   { href: '/agent', label: 'Ask Claude', d: 'M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z' },
   { href: '/proposals', label: 'Proposals', d: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6' },
+  { href: '/help', label: 'Tutorial', d: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 8.5v7l6-3.5z' },
 ];
 
 export type Member = { id: string; name: string; open: number };

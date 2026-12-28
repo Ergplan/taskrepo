@@ -74,9 +74,9 @@ function script(body) {
       ]);
     }
     if (names.includes('list_tasks')) {
-      const count = /^(\d+) task/m.exec(said)?.[1] ?? 'No';
+      const count = /^(\d+) task/m.exec(said)?.[1] ?? (said.match(/\[[0-9a-f]{12}\]/g)?.length || 'No');
       const first = /\[([0-9a-f]{12})\] ([^(]+)\(/.exec(said);
-      return reply([text(`You have **${count}** open tasks.${first ? `\n- First up: [${first[2].trim()}](/?task=${first[1]})` : ''}`)]);
+      return reply([text(`You have **${count}** open ${String(count) === '1' ? 'task' : 'tasks'}.${first ? `\n- First up: [${first[2].trim()}](/?task=${first[1]})` : ''}`)]);
     }
     if (names.includes('team_overview')) return reply([text(`Here are the numbers.\n${said.split('\n').slice(0, 3).join('\n')}`)]);
     if (names.includes('edit_task') || names.includes('add_comment') || names.includes('attach_file') || names.includes('create_task')) {
@@ -95,6 +95,7 @@ function script(body) {
   if (/opened you from this task/i.test(convo) && /next/.test(ask)) return reply([text(`Next on this task: ${/Task [0-9a-f]{12}: ([^\n]+)/.exec(convo)?.[1] ?? '?'}`)]);
   if (/plate|my tasks|my \d+ overdue|my overdue task/.test(ask)) return reply([use('list_tasks', { scope: 'mine' })]);
   if (/numbers|on time|team/.test(ask)) return reply([use('team_overview', { days: 30 })]);
+  if (/assign/.test(ask) && /greenfield/.test(ask)) return reply([text('Here is the task I would assign. Check it, then approve.'), use('create_task', { title: 'Collect the interval meter data', assignee: 'Ravi Kumar', client: 'Greenfield Dairy', due: new Date(Date.now() + 7 * 864e5 + 5.5 * 36e5).toISOString().slice(0, 10), steps: ['Ask the plant for the meter export', 'Check for missing days'] })]);
   if (/assign/.test(ask)) {
     const t = /task (\w+)/.exec(ask);
     return reply([text('Here is the task I would assign.'), use('create_task', { title: 'Collect Dasna bills', assignee: 'Ravi Kumar', client: 'Moon Beverages', due: '2027-01-10', steps: ['Ask plant', 'Scan bills'] })]);

@@ -47,6 +47,9 @@ CS=$(openssl rand -hex 12); fresh CRON_SECRET=$CS RESEND_API_KEY=local-test-x MA
 run studio-unit env APP=/home/claude/tasks-app node --experimental-strip-types $T/studio-unit.mjs
 fresh X=1; seed 2; run studio python3 $T/studio.py
 fresh X=1; seed 2; run workspace python3 $T/workspace.py
+pkill -f mockvoice; (node $T/mockvoice.mjs > /tmp/mockvoice.log 2>&1 &); sleep 1
+fresh OPENAI_API_KEY=test-voice-key VOICE_API_URL=http://127.0.0.1:3555; seed 2; run help python3 $T/help.py
+pkill -f mockvoice
 fresh X=1; run tidy node $T/tidy.mjs
 fresh X=1; run logic node $T/logic.mjs
 fresh X=1; seed 8; run formfresh python3 $T/formfresh.py
