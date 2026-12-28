@@ -11,7 +11,8 @@ import { logout } from './actions';
 import { shelfOf } from '../lib/board';
 import { dueState } from '../lib/data';
 import { ShelfTabs } from './board';
-import { CurrentClient, Nav, Submit, Views } from './client';
+import { cookies } from 'next/headers';
+import { CurrentClient, Nav, SideToggle, Submit, Views } from './client';
 import './globals.css';
 import './lively.css';
 import './comic.css';
@@ -67,6 +68,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
     : [];
   // Projects this person is on, with how many of its open tasks are theirs. Admins see every project.
   const sites = me ? (await menuSites()).filter((s) => seatOf(s, me, state) !== 'none').sort((a, b) => a.name.localeCompare(b.name)) : [];
+  const side = (await cookies()).get('jw_side')?.value === 'closed' ? 'closed' : 'open'; // the left menu, hidden or shown (see SideToggle)
   const wordmark = (
     <Link href="/" className="wordmark">jouleWise <span>Tasks</span></Link>
   );
@@ -74,9 +76,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
     <html lang="en" className={urbanist.variable} data-theme="glass">
       <body>
         {me ? (
-          <div className="shell">
+          <div className="shell" data-side={side}>
             <aside className="side">
-              {wordmark}
+              <div className="sidetop">{wordmark}<SideToggle at="menu" /></div>
               <Nav admin={me.role === 'admin'} unread={unread} unseen={unseen} team={team} />
               {counts && <Views counts={counts} />}
               <div className="sidepages">
@@ -120,7 +122,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
                 </form>
               </div>
             </aside>
-            <main>{children}</main>
+            <main><SideToggle at="page" />{children}</main>
           </div>
         ) : (
           <main className="door">

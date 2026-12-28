@@ -1,28 +1,75 @@
 /* Project sites. Colours come from the app's theme; the plan adds four states: under way, done, late, not started. */
 .ps { display: grid; gap: 16px; --ps-go: var(--accent); --ps-good: var(--positive); --ps-bad: var(--negative); --ps-idle: #8b98ab; --ps-key: var(--warning); }
-.ps-head h1 { margin: 2px 0 6px; }
-.ps-over { font-size: 12.5px; font-weight: 600; color: var(--ink-muted); }
-.ps-head .ps-over { color: var(--on-folder-muted, var(--ink-muted)); }
-.ps-head .chip { background: rgba(255, 255, 255, 0.2); border-color: transparent; color: #fff; }
 .ps-list > li.ps-act > b { flex-basis: 100%; }
-.ps-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 10px; font-size: 14px; }
 .ps-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 13.5px; color: var(--ink-muted); }
-.ps-cols { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 18px; align-items: start; }
-.ps-menu { position: sticky; top: 12px; display: grid; gap: 2px; padding: 10px; border-radius: 18px; background: rgba(255, 255, 255, 0.6); border: 1px solid var(--line); }
-.ps-menu a { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 10px; border-radius: 10px; color: var(--ink-muted); font-weight: 500; font-size: 14px; line-height: 18px; text-decoration: none; }
-.ps-menu a:hover { background: rgba(255, 255, 255, 0.8); color: var(--ink); }
-.ps-menu a[aria-current='page'] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 6px 14px -10px rgba(31, 60, 110, 0.5); }
-.ps-menu a span { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: rgba(31, 52, 84, 0.07); font-size: 12px; text-align: center; }
-.ps-menu a i { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-style: normal; font-size: 12px; font-weight: 600; }
-.ps-menu p { margin: 10px 10px 2px; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
-.ps-menu .ps-mine { margin-top: 8px; background: var(--accent-soft); color: var(--accent); }
+
+/* The header: one quiet line. Name on the left, the facts a person checks on the right. */
+.ps-headbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 24px; }
+.ps-headbar h1 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+.ps-over { font-size: 12.5px; font-weight: 600; color: var(--ink-muted); }
+.ps-over a { color: inherit; text-decoration: none; }
+.ps-over a:hover { color: var(--accent); }
+.ps-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 13.5px; color: var(--ink-muted); }
+.ps-facts b { color: var(--ink); font-weight: 600; }
+.ps-facts .ps-meter { width: 64px; margin-right: 4px; }
+.ps-lede { max-width: 76ch; font-size: 14.5px; line-height: 22px; color: var(--ink-muted); }
+
+/* Sections as tabs across the top, the work streams as a second row of pills. The content gets the full width. */
+.ps-menu { display: grid; gap: 8px; }
+.ps-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line-strong); scrollbar-width: none; }
+.ps-tabs a { display: flex; align-items: center; gap: 7px; flex: none; min-height: 40px; padding: 0 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--ink-muted); font-size: 14px; font-weight: 500; text-decoration: none; }
+.ps-tabs a:hover { color: var(--ink); }
+.ps-tabs a[aria-current='page'] { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+.ps-tabs a span, .ps-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: rgba(31, 52, 84, 0.08); color: var(--ink-muted); font-size: 12px; line-height: 18px; font-weight: 500; text-align: center; }
+.ps-tabs .ps-mine { margin-left: auto; color: var(--accent); }
+.ps-streams { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.ps-streams p { flex: none; margin-right: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink-muted); }
+.ps-streams a { display: flex; align-items: center; gap: 7px; flex: none; min-height: 32px; padding: 0 12px 0 5px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, 0.55); color: var(--ink-muted); font-size: 13.5px; font-weight: 500; text-decoration: none; }
+.ps-streams a:hover { color: var(--ink); background: #fff; }
+.ps-streams a[aria-current='page'] { background: #fff; border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.ps-streams a i { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-style: normal; font-size: 12px; font-weight: 600; }
+.ps-streams a[aria-current='page'] i { background: var(--accent); color: #fff; }
+
+/* A pen or a bin: the small button for "change this" and "remove this" */
+.iconbtn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: var(--ink-muted); cursor: pointer; list-style: none; }
+.iconbtn::-webkit-details-marker { display: none; }
+.iconbtn:hover, details[open] > .iconbtn { background: rgba(31, 52, 84, 0.08); color: var(--ink); }
+.iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ps-titleline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; flex: 1 1 320px; }
+.ps-titleline .ps-over { flex-basis: 100%; }
+.ps-titleline h2 { flex: 0 1 auto; max-width: calc(100% - 48px); }
+.ps-titleline .ps-pen[open] { flex-basis: 100%; }
+.ps-titleline .ps-pen[open] > form { margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.7); }
+
+/* Activities as a listing: one line each under a row of column names */
+.ps-row { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr) 124px 68px; align-items: center; gap: 2px 14px; }
+.ps-rowhead { padding: 0 0 6px; border-bottom: 1px solid var(--line-strong); font-size: 12.5px; font-weight: 600; color: var(--ink-muted); }
+.ps-rows > li.ps-row { display: grid; padding: 7px 0; font-size: 13.5px; }
+.ps-rows > li.ps-row:hover { background: rgba(255, 255, 255, 0.5); }
+.ps-row > b { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.ps-row .c-owner, .ps-row .c-dates { color: var(--ink-muted); }
+.ps-row i { font-style: normal; opacity: 0.75; }
+.ps-row .c-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ps-row .c-prog { display: flex; align-items: center; gap: 8px; }
+.ps-row .c-prog .ps-meter { width: 72px; }
+.ps-row > .ps-note { grid-column: 1 / -1; font-size: 13px; }
+.ps-row > .acts { grid-column: 6; grid-row: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; margin: 0; }
+.ps-row:has(> .acts details[open]) > .acts { grid-column: 1 / -1; grid-row: auto; }
+.ps-row > .acts details[open] { flex-basis: 100%; }
+.ps-row > .acts details[open] > summary { display: grid; margin-left: auto; }
+.ps-row > .acts:has(details[open]) details:not([open]) { display: none; }
+/* other lists (key dates, tasks): the buttons sit at the end of the line, and drop below only when a form is open */
+.ps-list > li:not(.ps-row):not(.ps-act) > .acts { flex-basis: auto; margin: 0 0 0 auto; }
+.ps-list > li:not(.ps-row):not(.ps-act) > .acts:has(details[open]) { flex-basis: 100%; margin: 2px 0 0; }
+.ps-row > .acts details[open] > form { margin: 6px 0 4px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.75); }
+.ps-group h4 .ps-count { margin-left: -4px; }
 .ps-main { display: grid; gap: 14px; min-width: 0; }
 .ps-main > * { min-width: 0; }
 .ps-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
 .ps-top h2 { font-size: 24px; line-height: 30px; font-weight: 600; }
 .ps-top h3, .ps-box > h3 { font-size: 16px; line-height: 22px; font-weight: 600; }
 .ps-top details[open] { flex-basis: 100%; }
-.ps-box { display: grid; gap: 12px; padding: 18px; }
+.ps-box { display: grid; gap: 10px; padding: 16px 18px; }
 .ps-box h3 a, .ps-group h4 a, .ps-table a, .ps-list a { color: inherit; text-decoration: none; }
 .ps-box h3 a:hover, .ps-group h4 a:hover, .ps-table a:hover, .ps-list a:hover { text-decoration: underline; }
 .ps-empty { padding: 6px 0; color: var(--ink-muted); font-size: 14px; }
@@ -228,10 +275,14 @@
 .ps-guest { width: min(1180px, 100%); margin: 0 auto; }
 
 @media (max-width: 900px) {
-  .ps-cols { grid-template-columns: 1fr; }
-  .ps-menu { position: static; display: flex; gap: 4px; overflow-x: auto; }
-  .ps-menu a { flex: none; }
-  .ps-menu p { display: none; }
+  .ps-tabs a { min-height: 44px; }
+  .ps-streams a { min-height: 40px; }
+  .iconbtn { width: 40px; height: 40px; }
+  .ps-rowhead { display: none; }
+  .ps-rows > li.ps-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; }
+  .ps-row > b { grid-column: 1; }
+  .ps-row .c-owner, .ps-row .c-dates, .ps-row .c-state, .ps-row .c-prog { grid-column: 1; }
+  .ps-row > .acts { grid-column: 2; grid-row: 1; }
   .ps-gantt { --g-name: 150px; }
   .cal-cell { min-height: 64px; padding: 4px; }
   .cal-item b { display: none; }

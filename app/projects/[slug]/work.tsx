@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { Cancel, Submit } from '../../client';
-import { actState, longDate, runs, works, type Stream, type STask } from '../../../lib/sites';
+import { longDate, runs, works, type Stream, type STask } from '../../../lib/sites';
 import { addTask, closeTask, commentTask, removeTask, reopenTask, saveStream, saveTask } from '../actions';
-import { ActChip, type Ctx, dueChip, Empty, Ids, link, Meter, pct, span, TONE, when } from './bits';
+import { type Ctx, dueChip, Empty, Ids, link, pct, Pen, when } from './bits';
 import { FileRows, Tables, UploadBox } from './files';
-import { ActFlags, ActForm, ActRemove } from './plan';
+import { ActCells, ActEdit, ActForm, ActHead } from './plan';
 import { filesOf } from '../../../lib/site-files';
 
 // Where a task belongs: a whole work stream ("s:id") or one of its activities ("a:id"). The action reads this one field.
@@ -185,17 +185,12 @@ export function StreamTab({ c, s, open, act }: { c: Ctx; s: Stream; open: string
   return (
     <>
       <div className="ps-top">
-        <div>
+        <div className="ps-titleline">
           <p className="ps-over">Work stream {s.no}{s.part ? `, part ${s.part} of the contract` : ''}</p>
           <h2>{s.title}</h2>
-        </div>
-        <span className="ps-big">{done}%<small>done</small></span>
-      </div>
-      <section className="glass ps-box">
-        <div className="ps-top"><h3>Notes and detailing</h3>
           {lead && (
-            <details name="ps-add">
-              <summary className="btn sm">Change</summary>
+            <details name="ps-add" className="ps-pen">
+              <summary className="iconbtn" title="Change the name and notes" aria-label={`Change the name and notes of ${s.title}`}><Pen /></summary>
               <form action={saveStream} className="grid" autoComplete="off"><Ids c={c} id={s.id} />
                 <label className="wide">Work stream<input name="title" required minLength={3} maxLength={80} defaultValue={s.title} /></label>
                 <label>Part of the contract, if any<input name="part" maxLength={2} defaultValue={s.part} /></label>
@@ -205,36 +200,25 @@ export function StreamTab({ c, s, open, act }: { c: Ctx; s: Stream; open: string
             </details>
           )}
         </div>
-        {s.note ? <p className="ps-text">{s.note}</p> : <Empty>{lead ? 'No notes yet. Press Change to write the approach and what is agreed.' : 'No notes yet.'}</Empty>}
-      </section>
+        <span className="ps-big">{done}%<small>done</small></span>
+      </div>
+      {s.note ? <p className="ps-text ps-lede">{s.note}</p> : lead && <p className="meta">No notes yet. Use the pen beside the name to write the approach and what is agreed.</p>}
       <section className="glass ps-box">
         <div className="ps-top"><h3>Activities</h3>
           {lead && <details name="ps-add"><summary className="btn sm">Add activity</summary><ActForm c={c} streamId={s.id} /></details>}
         </div>
         {acts.length ? (
-          <ul className="ps-list">
-            {acts.map((a) => {
-              const st = actState(site, a, today);
-              const n = tasks.filter((t) => t.actId === a.id && t.status === 'open').length;
-              return (
-                <li key={a.id} id={`a-${a.id}`} className="ps-act">
-                  <b>{a.title}</b>
-                  <span className="meta">{span(a)}{a.ownerId ? `, ${c.name(a.ownerId)}` : ', no owner yet'}{n ? `, ${n} open ${n === 1 ? 'task' : 'tasks'}` : ''}</span>
-                  <ActChip s={st} /><Meter value={pct(site, a)} tone={TONE[st]} /><span className="ps-pct">{pct(site, a)}%</span><ActFlags c={c} a={a} />
-                  {a.note && <p className="ps-note">{a.note}</p>}
-                  {(lead || a.ownerId === c.me.id) && (
-                    <span className="acts">
-                      <details name={`pa-${a.id}`} open={act === a.id || undefined}>
-                        <summary className="btn sm">{lead ? (a.start ? 'Change' : 'Set dates') : 'Report progress'}</summary>
-                        <ActForm c={c} a={a} />
-                      </details>
-                      {lead && <ActRemove c={c} a={a} />}
-                    </span>
-                  )}
+          <>
+            <ActHead />
+            <ul className="ps-list ps-rows">
+              {acts.map((a) => (
+                <li key={a.id} id={`a-${a.id}`} className="ps-row">
+                  <ActCells c={c} a={a} />
+                  {(lead || a.ownerId === c.me.id) && <ActEdit c={c} a={a} open={act === a.id} />}
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          </>
         ) : <Empty>No activities in this work stream yet.</Empty>}
       </section>
       {dates.length > 0 && (

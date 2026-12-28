@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Cancel, Submit } from '../../client';
 import { actState, clashOf, loadOf, longDate, monthOf, runs, slipOf, span as spanOf, type Activity } from '../../../lib/sites';
 import { markDate, removeAct, removeDate, removeStream, saveAct, saveDate, saveStream, setBaseline } from '../actions';
-import { when } from './bits';
+import { Bin, Pen, when } from './bits';
 import { ActChip, type Ctx, Empty, Ids, link, Meter, pct, span, TONE } from './bits';
 
 // The form for one activity. The lead sets everything; the activity's owner reports progress and notes.
@@ -55,10 +55,40 @@ export function ActFlags({ c, a }: { c: Ctx; a: Activity }) {
     </>
   );
 }
+// One activity as a line of a listing: what, who, when, how it stands, how far.
+export const ActHead = () => <div className="ps-row ps-rowhead" aria-hidden="true"><span>Activity</span><span>Owner</span><span>Dates</span><span>Status</span><span>Progress</span><span /></div>;
+export function ActCells({ c, a }: { c: Ctx; a: Activity }) {
+  const st = actState(c.site, a, c.today), p = pct(c.site, a);
+  const n = c.site.tasks.filter((t) => t.actId === a.id && t.status === 'open').length;
+  return (
+    <>
+      <b>{a.title}</b>
+      <span className="c-owner">{a.ownerId ? c.name(a.ownerId) : <i>No owner yet</i>}</span>
+      <span className="c-dates">{a.start ? span(a) : <i>Not set</i>}</span>
+      <span className="c-state"><ActChip s={st} /><ActFlags c={c} a={a} />{n > 0 && <span className="meta">{n} open {n === 1 ? 'task' : 'tasks'}</span>}</span>
+      <span className="c-prog"><Meter value={p} tone={TONE[st]} /><span className="ps-pct">{p}%</span></span>
+      {a.note && <p className="ps-note">{a.note}</p>}
+    </>
+  );
+}
+// The pen opens the activity's form under its line; the lead also gets the bin.
+export function ActEdit({ c, a, open }: { c: Ctx; a: Activity; open: boolean }) {
+  const lead = runs(c.seat);
+  const what = lead ? (a.start ? 'Change' : 'Set dates') : 'Report progress';
+  return (
+    <span className="acts">
+      <details name={`pa-${a.id}`} open={open || undefined}>
+        <summary className="iconbtn" title={what} aria-label={`${what}: ${a.title}`}><Pen /></summary>
+        <ActForm c={c} a={a} />
+      </details>
+      {lead && <ActRemove c={c} a={a} />}
+    </span>
+  );
+}
 export function ActRemove({ c, a }: { c: Ctx; a: Activity }) {
   return (
     <details name={`pa-${a.id}`}>
-      <summary className="btn sm ghost">Remove</summary>
+      <summary className="iconbtn" title="Remove" aria-label={`Remove: ${a.title}`}><Bin /></summary>
       <form action={removeAct} className="stack">
         <Ids c={c} id={a.id} />
         <p className="meta">Remove this activity from the plan? Its tasks stay under the work stream.</p>
@@ -285,11 +315,12 @@ export function Plan({ c, view, month, open }: { c: Ctx; view: string; month: st
             </span>
           )}
         </div>
+        {site.acts.length > 0 && <ActHead />}
         {site.streams.map((s) => {
           const acts = site.acts.filter((a) => a.streamId === s.id);
           return (
             <div key={s.id} className="ps-group">
-              <h4><Link href={link(site, { tab: `s-${s.id}` })}>{s.no}. {s.title}</Link>
+              <h4><Link href={link(site, { tab: `s-${s.id}` })}>{s.no}. {s.title}</Link> <span className="ps-count">{acts.length}</span>
                 {lead && !acts.length && !site.tasks.some((t) => t.streamId === s.id) && (
                   <details name={`st-${s.id}`}>
                     <summary className="btn sm ghost">Remove</summary>
@@ -301,25 +332,13 @@ export function Plan({ c, view, month, open }: { c: Ctx; view: string; month: st
                 )}
               </h4>
               {acts.length ? (
-                <ul className="ps-list">
+                <ul className="ps-list ps-rows">
                   {acts.map((a) => {
-                    const st = actState(site, a, today);
                     const mine = lead || a.ownerId === c.me.id;
                     return (
-                      <li key={a.id} id={`a-${a.id}`} className={`ps-act${open === a.id ? ' on' : ''}`}>
-                        <b>{a.title}</b>
-                        <span className="meta">{span(a)}{a.ownerId ? `, ${c.name(a.ownerId)}` : ', no owner yet'}</span>
-                        <ActChip s={st} /><Meter value={pct(site, a)} tone={TONE[st]} /><span className="ps-pct">{pct(site, a)}%</span><ActFlags c={c} a={a} />
-                        {a.note && <p className="ps-note">{a.note}</p>}
-                        {mine && (
-                          <span className="acts">
-                            <details name={`pa-${a.id}`} open={open === a.id || undefined}>
-                              <summary className="btn sm">{lead ? (a.start ? 'Change' : 'Set dates') : 'Report progress'}</summary>
-                              <ActForm c={c} a={a} />
-                            </details>
-                            {lead && <ActRemove c={c} a={a} />}
-                          </span>
-                        )}
+                      <li key={a.id} id={`a-${a.id}`} className={`ps-row${open === a.id ? ' on' : ''}`}>
+                        <ActCells c={c} a={a} />
+                        {mine && <ActEdit c={c} a={a} open={open === a.id} />}
                       </li>
                     );
                   })}

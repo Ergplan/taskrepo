@@ -46,6 +46,7 @@ fresh X=1; seed 2; run sitemcp node $T/sitemcp.mjs
 CS=$(openssl rand -hex 12); fresh CRON_SECRET=$CS RESEND_API_KEY=local-test-x MAIL_API_URL=http://127.0.0.1:3222/emails APP_URL=http://localhost:3111; CRON_SECRET=$CS run fees node $T/fees.mjs
 run studio-unit env APP=/home/claude/tasks-app node --experimental-strip-types $T/studio-unit.mjs
 fresh X=1; seed 2; run studio python3 $T/studio.py
+fresh X=1; seed 2; run workspace python3 $T/workspace.py
 fresh X=1; run tidy node $T/tidy.mjs
 fresh X=1; run logic node $T/logic.mjs
 fresh X=1; seed 8; run formfresh python3 $T/formfresh.py

@@ -31,6 +31,7 @@ function Overview({ c }: { c: Ctx }) {
   const feeItems = money ? money.toRaise.length + money.overdue.length : 0;
   return (
     <>
+      {site.about && <p className="ps-lede">{site.about}</p>}
       <div className="ps-tiles">
         <div className="glass ps-tile"><b>{sum.percent}%</b><span>of the plan done</span><Meter value={sum.percent} tone="go" /></div>
         <div className="glass ps-tile"><b>{sum.done} of {sum.acts}</b><span>activities done</span></div>
@@ -236,34 +237,38 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <form action={logout}><Submit className="btn ghost sm" busy="Signing out…">Sign out</Submit></form>
         </div>
       )}
-      <section className="folder ps-head">
+      <header className="ps-headbar">
         <div>
-          <p className="ps-over">Project{site.place ? `, ${site.place}` : ''}</p>
+          <p className="ps-over">{seat === 'client' ? 'Project' : <Link href="/projects">Projects</Link>}{site.place ? ` / ${site.place}` : ''}</p>
           <h1>{site.name}</h1>
-          <p>{site.about}</p>
-          <p className="ps-facts">
-            <span>Lead: <b>{c.name(site.leadId) || 'not chosen yet'}</b></span>
-            <span>{longDate(site.start)}{site.end ? ` to ${longDate(site.end)}` : ' onwards'}</span>
-            <span>{sum.percent}% done</span>
-            <span className="chip">{SEAT[seat]}</span>
-          </p>
         </div>
-      </section>
+        <p className="ps-facts">
+          <span>Lead: <b>{c.name(site.leadId) || 'not chosen yet'}</b></span>
+          <span>{longDate(site.start)}{site.end ? ` to ${longDate(site.end)}` : ' onwards'}</span>
+          <span><Meter value={sum.percent} tone="go" /> {sum.percent}% done</span>
+          <span className="chip">{SEAT[seat]}</span>
+        </p>
+      </header>
       <Notice sp={sp} />
-      <div className="ps-cols">
-        <nav className="ps-menu" aria-label="Project sections">
+      <nav className="ps-menu" aria-label="Project sections">
+        <div className="ps-tabs">
           <Link href={link(site)} aria-current={on('overview')}>Overview</Link>
           <Link href={link(site, { tab: 'plan' })} aria-current={on('plan')}>Plan</Link>
           <Link href={link(site, { tab: 'tasks' })} aria-current={on('tasks')}>Tasks <span>{sum.open}</span></Link>
           <Link href={link(site, { tab: 'files' })} aria-current={on('files')}>Files <span>{filesOf(site, seat).length}</span></Link>
           <Link href={link(site, { tab: 'design' })} aria-current={on('design')}>Design studio <span>{designsOf(site, seat).length}</span></Link>
-          <p>Work streams</p>
-          {site.streams.map((s) => <Link key={s.id} href={link(site, { tab: `s-${s.id}` })} aria-current={on(`s-${s.id}`)}><i>{s.no}</i> {s.title}</Link>)}
-          <p>Team</p>
           <Link href={link(site, { tab: 'people' })} aria-current={on('people')}>People</Link>
           {seat === 'admin' && <Link href={link(site, { tab: 'fees' })} aria-current={on('fees')}>Fees</Link>}
           {mine > 0 && <Link className="ps-mine" href={link(site, { tab: 'tasks', show: 'mine' })}>Your open tasks <span>{mine}</span></Link>}
-        </nav>
+        </div>
+        {site.streams.length > 0 && (
+          <div className="ps-streams">
+            <p>Work streams</p>
+            {site.streams.map((s) => <Link key={s.id} href={link(site, { tab: `s-${s.id}` })} aria-current={on(`s-${s.id}`)}><i>{s.no}</i> {s.title}</Link>)}
+          </div>
+        )}
+      </nav>
+      <div className="ps-body">
         <div className="ps-main">
           {tab === 'plan' ? <Plan c={c} view={view} month={month} open={act} /> : tab === 'tasks' ? <Tasks c={c} show={sp.show ?? ''} open={task} /> : tab === 'people' ? <People c={c} /> : tab === 'files' ? <Files c={c} /> : tab === 'fees' ? <Fees c={c} /> : tab === 'design' ? <Studio c={c} sp={sp} /> : stream ? <StreamTab c={c} s={stream} open={task} act={act} /> : <Overview c={c} />}
         </div>

@@ -32,3 +32,11 @@ export function dueChip(t: STask, today: string) {
 }
 export const when = (at: number) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(at));
 export const Empty = ({ children }: { children: ReactNode }) => <p className="ps-empty">{children}</p>;
+
+// The pen: the one sign for "change this", used on a row or beside a heading in place of a worded button.
+export const Pen = () => (
+  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M13.6 3.4a1.9 1.9 0 0 1 2.7 2.7L7.2 15.2 3.5 16l.8-3.7z" /><path d="m12.2 4.8 2.7 2.7" /></svg>
+);
+export const Bin = () => (
+  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h12M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6" /></svg>
+);

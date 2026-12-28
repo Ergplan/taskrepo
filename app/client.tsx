@@ -431,3 +431,29 @@ export function CurrentClient() {
   }, [project]);
   return null;
 }
+
+// Hides or shows the app's left menu. The choice is kept in a cookie, so the page is drawn the right way the next time
+// (the layout reads it on the server). `at` says which of the two buttons this is: the one inside the menu, or the one
+// that brings the menu back. The [ key does the same when nobody is typing.
+export function SideToggle({ at }: { at: 'menu' | 'page' }) {
+  const set = (closed: boolean) => {
+    document.querySelector('.shell')?.setAttribute('data-side', closed ? 'closed' : 'open');
+    document.cookie = `jw_side=${closed ? 'closed' : 'open'}; path=/; max-age=31536000; samesite=lax`;
+  };
+  useEffect(() => {
+    if (at !== 'menu') return;
+    const key = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey || (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) return;
+      set(document.querySelector('.shell')?.getAttribute('data-side') !== 'closed');
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [at]);
+  return (
+    <button type="button" className={`sidetoggle ${at}`} onClick={() => set(at === 'menu')} title={at === 'menu' ? 'Hide the menu ( [ )' : 'Show the menu ( [ )'} aria-label={at === 'menu' ? 'Hide the menu' : 'Show the menu'}>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" /><path d="M7.5 3.5v13" /></svg>
+      {at === 'page' && <span>Menu</span>}
+    </button>
+  );
+}
