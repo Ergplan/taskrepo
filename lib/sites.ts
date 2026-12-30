@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import satyaPlanData from './satya-plan.json';
 import type { State, User } from './data';
 import { Conflict, readDoc, writeDoc } from './store';
 import type { Design } from './studio';
@@ -113,6 +114,53 @@ function satyaTables(site: Site) {
   }
 }
 
+// The Satya project as it stood on the live site followed the proposal of 24 December 2026. The term sheet of
+// 29 December changed the work: 140 MW AC, a start on 1 January 2027, three retainer work streams, sale of power paid on
+// five milestones, and loan advisory and private equity moved to a second phase on request. This brings that one project
+// in line and loads the first plan of dates, once. It only fills what is empty: dates, owners, notes or activities that
+// someone has already set are left exactly as they are, and nothing is removed.
+const PLAN_BEFORE = Date.UTC(2026, 11, 30, 12); // only the project that existed before this plan was written
+type PlanAct = { ref: string; title: string; start: string; end: string; after: string; out: string };
+type PlanStream = { title: string; was?: string; part: string; note: string; acts: PlanAct[] };
+export function satyaPlan(site: Site) {
+  const plan = satyaPlanData as unknown as { about: string; start: string; end: string; basis: string; fees: string; streams: PlanStream[]; dates: [string, string, string][] };
+  if (site.start === '2026-12-28') site.start = plan.start;
+  if (site.end === '2027-12-27') site.end = plan.end;
+  if (site.about.startsWith('130 MW AC solar park')) site.about = plan.about;
+  const byRef = new Map<string, Activity>();
+  const streams: Stream[] = [], acts: Activity[] = [];
+  for (const p of plan.streams) {
+    let s = site.streams.find((x) => x.title === p.title || (!!p.was && x.title === p.was));
+    if (!s) s = { id: newId(), no: 0, part: p.part, title: p.title, note: '' };
+    s.title = p.title; s.part = p.part;
+    if (!s.note && p.note) s.note = p.note;
+    streams.push(s);
+    for (const a of p.acts) {
+      let x = site.acts.find((y) => y.streamId === s.id && y.title === a.title);
+      if (!x) x = { id: newId(), streamId: s.id, title: a.title, start: '', end: '', ownerId: '', progress: 0, auto: true, note: '' };
+      if (!x.start && !x.end && a.start) { x.start = a.start; x.end = a.end; }
+      if (!x.note) x.note = `Deliverable: ${a.out}`;
+      byRef.set(a.ref, x); acts.push(x);
+    }
+    acts.push(...site.acts.filter((y) => y.streamId === s.id && !acts.includes(y))); // activities the team added stay, after the planned ones
+  }
+  for (const s of site.streams) if (!streams.includes(s)) { streams.push(s); acts.push(...site.acts.filter((y) => y.streamId === s.id)); }
+  streams.forEach((s, i) => (s.no = i + 1));
+  site.streams = streams; site.acts = acts;
+  for (const p of plan.streams) for (const a of p.acts) {
+    const x = byRef.get(a.ref), before = byRef.get(a.after);
+    if (x && before && !x.afterId && before.afterId !== x.id) x.afterId = before.id;
+  }
+  for (const [title, date, was] of plan.dates) {
+    const old = was ? site.dates.find((d) => d.title === was) : undefined;
+    if (old) { old.title = title; if (!old.doneAt) old.date = date; }
+    else if (!site.dates.some((d) => d.title === title)) site.dates.push({ id: newId(), title, date, streamId: '', doneAt: 0 });
+  }
+  const x = site as Site & { fees?: { note: string } };
+  if (x.fees?.note.startsWith('From the proposal of 24 December 2026')) x.fees.note = plan.fees;
+  site.log.unshift({ id: newId(), at: Date.now(), byId: '', text: 'The plan was brought in line with the term sheet of 29 December 2026 and a first set of dates was loaded. Dates and owners are for the lead to confirm.' });
+}
+
 // ---- storage. The left menu reads a copy up to 20 seconds old; a project page always reads storage.
 type Memo = { data: All; at: number } | null;
 const shared = globalThis as unknown as { __jwSites?: Memo };
@@ -144,7 +192,7 @@ async function edit<R>(change: (all: All) => R): Promise<R> {
 // Every project, adding the starting two the first time the Projects page is opened.
 export async function allSites(state: State): Promise<Site[]> {
   const all = await read();
-  const missing = [...SEEDS.map((s) => s.key), 'satya-tables', 'fee-notes'].filter((k) => !all.seeded.includes(k));
+  const missing = [...SEEDS.map((s) => s.key), 'satya-tables', 'fee-notes', 'satya-plan-1'].filter((k) => !all.seeded.includes(k));
   if (!missing.length) return all.sites;
   return edit((doc) => {
     for (const s of SEEDS) {
@@ -167,6 +215,11 @@ export async function allSites(state: State): Promise<Site[]> {
       doc.seeded.push('satya-tables');
       const satya = doc.sites.find((x) => x.slug === 'satya-renewables');
       if (satya) satyaTables(satya);
+    }
+    if (!doc.seeded.includes('satya-plan-1')) {
+      doc.seeded.push('satya-plan-1');
+      const satya = doc.sites.find((x) => x.slug === 'satya-renewables');
+      if (satya && satya.createdAt < PLAN_BEFORE) satyaPlan(satya);
     }
     return doc.sites;
   });

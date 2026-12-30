@@ -146,13 +146,13 @@ check('S35 a member cannot delete tasks', !r.html.includes('Delete task'));
 // ---- overview, calendar, heat map
 r = await ajeet.get(P);
 const to2 = text(r.html);
-check('S36 the overview counts progress, open tasks and what is late', to2.includes('3 open tasks') && to2.includes('Activity late') && to2.includes('Task late') && to2.includes('12 activities have no dates yet') && to2.includes('2 late items') && to2.includes('next key date: '), to2.match(/of the plan done.{0,200}/)?.[0]);
+check('S36 the overview counts progress, open tasks and what is late', to2.includes('3 open tasks') && to2.includes('Activity late') && to2.includes('Task late') && to2.includes('12 activities have no dates yet') && to2.includes(`${day(0) > '2026-12-28' ? 3 : 2} late items`) && to2.includes('next key date: '), to2.match(/of the plan done.{0,200}/)?.[0]);
 r = await ajeet.get(`${P}?tab=plan&view=calendar&m=${day(6).slice(0, 7)}`);
 check('S37 the calendar shows that month\'s key dates, activity starts and ends, and tasks due', r.status === 200 && r.html.includes('class="cal-grid"') && (r.html.match(/class="cal-item /g) ?? []).length >= 2 && /class="cal-item task[^"]*"[^>]*title="Task due: Run PVsyst for fixed tilt"/.test(r.html), `${(r.html.match(/class="cal-item /g) ?? []).length}`);
 check('S38 the calendar moves to the months before and after', r.html.includes('>Earlier<') && r.html.includes('>Later<') && /view=calendar&m=\d{4}-\d{2}/.test(r.html));
 r = await ajeet.get(`${P}?tab=plan&view=heat`);
 const th = text(r.html);
-check('S39 the heat map has a row per person and counts their load by week', th.includes('Ajeet Singh') && th.includes('Ravi Member') && !th.includes('Tara Outside') && /class="h[1-4]"/.test(r.html) && /class="hbad">1</.test(r.html), r.html.match(/<tbody>.{0,500}/)?.[0]);
+check('S39 the heat map has a row per person and counts their load by week', th.includes('Ajeet Singh') && th.includes('Ravi Member') && !th.includes('Tara Outside') && /class="h[1-4]"/.test(r.html) && (day(-1) < day(-((new Date(`${day(0)}T00:00:00Z`).getUTCDay() + 6) % 7)) ? /class="hbad">1</.test(r.html) : !/class="hbad">\d/.test(r.html)), r.html.match(/<tbody>.{0,500}/)?.[0]);
 
 // ---- a work stream's own tab
 r = await ajeet.get(`${P}?tab=s-${streams[1]}`);

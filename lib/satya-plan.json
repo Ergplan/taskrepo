@@ -1,0 +1,184 @@
+{
+  "version": "1",
+  "made": "2026-12-30",
+  "basis": "Term sheet of 29 December 2026 (ref. JW/SRPL/ADV/2026-27/005), sent to Satya Renewables for review",
+  "about": "140 MW AC solar park at Jhansi. Phase 1, from 1 January 2027: a 12-month energy advisory retainer in three work streams, and a success fee for sale of power. Phase 2, on request: loan advisory and private equity placement.",
+  "start": "2027-01-01",
+  "end": "2027-12-31",
+  "streams": [
+    {
+      "title": "Procurement, design vetting and PMC", "part": "A", "phase": 1,
+      "note": "",
+      "acts": [
+        {
+          "ref": "1.1", "title": "Selection of the EPC contractor, solar modules and inverters against market benchmark rates",
+          "start": "2027-01-04", "end": "2027-03-31", "after": "",
+          "out": "Comparison sheet of EPC, module and inverter offers against benchmark rates, with a recommendation.",
+          "does": ["List the EPC contractors, module makes and inverter makes to approach, with Satya", "Issue the enquiry with the plant size, the DC to AC ratio and the scope split", "Collect offers and enter them in the Vendor comparison table", "Compare each offer with current market benchmark rates, warranties and delivery", "Hold clarification calls with the two or three best offers", "Give the recommendation note for Satya's decision"],
+          "needs": "Land and evacuation details, any offers already received, Satya's preferred makes and its budget."
+        },
+        {
+          "ref": "1.2", "title": "PVsyst analysis of the plant's energy generation",
+          "start": "2027-01-04", "end": "2027-01-29", "after": "",
+          "out": "PVsyst report with yearly generation, CUF and the loss diagram, for the chosen module and inverter options.",
+          "does": ["Fix the site coordinates and get the irradiation data set", "Model the layout, the tilt, the pitch and the DC to AC ratio", "Run two or three module and inverter options", "Report P50 and P90 generation and the CUF on AC capacity"],
+          "needs": "Site coordinates or KML, land boundary and contours, and the evacuation voltage and distance."
+        },
+        {
+          "ref": "1.3", "title": "Vetting of the plant design submitted by the EPC contractor",
+          "start": "2027-04-01", "end": "2027-05-31", "after": "1.1",
+          "out": "Design vetting note with comments on each drawing set, closed with the EPC contractor.",
+          "does": ["Receive the layout, the single line diagram, the string sizing and the cable schedule", "Check them against the contract, the PVsyst model and the grid code", "Send comments and track each one to closure", "Confirm the final design is good for construction"],
+          "needs": "The signed EPC contract and the complete design submission from the EPC contractor."
+        },
+        {
+          "ref": "1.4", "title": "Project management consultancy (PMC) during construction, until commissioning",
+          "start": "2027-06-01", "end": "2027-12-31", "after": "1.3",
+          "out": "Daily site log, a weekly progress report against the EPC and vendor contracts, and the commissioning checklist.",
+          "does": ["Agree the construction schedule and the milestones with the EPC contractor", "Monitor progress every day and enter it in the Daily site log table", "Flag delays, quality issues and deviations from the contracts the same week", "Review the material inspection and test reports", "Witness pre-commissioning tests and close the punch list"],
+          "needs": "Site access, the EPC contractor's schedule and daily progress reports, and a single point of contact at site."
+        }
+      ]
+    },
+    {
+      "title": "C&I proposals for solar and BESS", "part": "A", "phase": 1,
+      "note": "",
+      "acts": [
+        {
+          "ref": "2.1", "title": "Landed cost of power in Uttar Pradesh for industrial clients",
+          "start": "2027-01-04", "end": "2027-01-22", "after": "",
+          "out": "Landed cost sheet for captive and third-party supply in UP, by voltage level, against the grid tariff.",
+          "does": ["Take the current UPERC open access charges, losses, surcharges and banking rules", "Work out the landed cost for group captive and for third-party sale", "Compare it with the industrial grid tariff at 33 kV and 132 kV", "State the saving per unit that a buyer can expect"],
+          "needs": "Satya's expected tariff range and the point of injection."
+        },
+        {
+          "ref": "2.2", "title": "Proposals for solar and BESS for C&I supply",
+          "start": "2027-01-25", "end": "2027-03-12", "after": "2.1",
+          "out": "Standard proposal for solar supply, and one for solar with BESS, ready to adapt for each buyer.",
+          "does": ["Fix the offer structure: capacity, tariff, tenure and the equity the buyer brings", "Write the proposal with the landed cost and the saving", "Add the BESS option once the BESS analysis is ready", "Get Satya's approval of the offer terms"],
+          "needs": "Satya's decision on tariff, tenure and the capacity it wants to sell."
+        },
+        {
+          "ref": "2.3", "title": "Proposals sent to industrial clients",
+          "start": "2027-03-15", "end": "2027-09-30", "after": "2.2",
+          "out": "Proposals sent to the agreed list of industrial clients, tracked in the C&I prospects table.",
+          "does": ["Agree the list of industrial clients to approach", "Record in writing who brought each buyer, jouleWise or Satya, before its proposal goes out", "Send the proposal and hold the first meeting", "Follow up every fortnight and update the C&I prospects table"],
+          "needs": "Satya's own leads, and its confirmation by email of who generated each lead."
+        }
+      ]
+    },
+    {
+      "title": "BESS selection", "part": "A", "phase": 1,
+      "note": "",
+      "acts": [
+        {
+          "ref": "3.1", "title": "BESS analysis for the project",
+          "start": "2027-02-01", "end": "2027-03-31", "after": "1.2",
+          "out": "BESS sizing note: power, hours of storage, use case and the effect on the tariff.",
+          "does": ["Take the hourly generation from the PVsyst run", "Fix the use case: evening supply, peak shifting or firm power", "Size the power and the energy for two or three cases", "Work out the cost of stored energy and its effect on the offered tariff"],
+          "needs": "The supply profile buyers are asking for, if known."
+        },
+        {
+          "ref": "3.2", "title": "Selection of the battery energy storage system (BESS)",
+          "start": "2027-04-01", "end": "2027-05-31", "after": "3.1",
+          "out": "BESS supplier comparison with a recommendation.",
+          "does": ["Shortlist suppliers and enter them in the BESS shortlist table", "Issue the enquiry with the sizing and the duty cycle", "Compare price, cell make, warranty, round-trip efficiency and service in India", "Recommend the supplier"],
+          "needs": "Satya's view on makes and its budget for storage."
+        },
+        {
+          "ref": "3.3", "title": "Memorandum of understanding (MoU) with the BESS supplier",
+          "start": "2027-06-01", "end": "2027-06-30", "after": "3.2",
+          "out": "MoU signed between Satya Renewables and the chosen BESS supplier.",
+          "does": ["Agree the commercial terms to record in the MoU", "Draft the MoU and review it with both sides", "Arrange the signing"],
+          "needs": "Satya's signatory and its comments on the draft."
+        }
+      ]
+    },
+    {
+      "title": "Sale of power", "part": "B", "phase": 1,
+      "note": "",
+      "acts": [
+        {
+          "ref": "4.1", "title": "Letter of intent (LOI) from the power buyer",
+          "start": "2027-03-15", "end": "2027-06-30", "after": "",
+          "out": "LOI signed by the buyer, stating the MW AC it will contract.",
+          "does": ["Take the interested buyers from the C&I prospects table", "Agree the capacity, the tariff and the tenure in principle", "Draft the LOI and get it signed"],
+          "needs": "Satya's approval of the commercial terms for each buyer."
+        },
+        {
+          "ref": "4.2", "title": "Legal advice for drafting the power purchase agreement (PPA)",
+          "start": "2027-07-01", "end": "2027-08-14", "after": "4.1",
+          "out": "PPA draft agreed with the buyer.",
+          "does": ["Prepare the PPA draft with the legal adviser", "Review it with Satya, then with the buyer", "Close the open points and freeze the draft"],
+          "needs": "Satya's position on tariff, tenure, payment security and termination."
+        },
+        {
+          "ref": "4.3", "title": "Legal advice for drafting the shareholders' agreement (SHA)",
+          "start": "2027-07-01", "end": "2027-08-14", "after": "4.1",
+          "out": "SHA draft agreed with the buyer, with the equity schedule.",
+          "does": ["Fix the captive structure and the equity the buyer holds", "Prepare the SHA draft with the legal adviser", "Agree the equity tranches and their dates"],
+          "needs": "Satya's company documents and its decision on the shareholding offered to the buyer."
+        },
+        {
+          "ref": "4.4", "title": "Signing of the PPA", "start": "2027-08-16", "end": "2027-09-30", "after": "4.2",
+          "out": "PPA and SHA signed.",
+          "does": ["Get board approvals on both sides", "Arrange stamping and signing of the PPA and the SHA"],
+          "needs": "Board resolution and authorised signatory."
+        },
+        {
+          "ref": "4.5", "title": "First tranche of equity from the buyer", "start": "2027-10-01", "end": "2027-10-29", "after": "4.4",
+          "out": "First tranche of equity received by Satya Renewables under the SHA.",
+          "does": ["Follow up the buyer's remittance as per the SHA", "Confirm receipt and the allotment of shares with Satya"],
+          "needs": "Confirmation of receipt from Satya's accounts."
+        },
+        {
+          "ref": "4.6", "title": "Final tranche of equity from the buyer", "start": "", "end": "", "after": "4.5",
+          "out": "Final tranche of equity received. The date follows the schedule agreed in the SHA.",
+          "does": ["Follow up the buyer's remittance as per the SHA", "Confirm receipt with Satya"],
+          "needs": "Confirmation of receipt from Satya's accounts."
+        },
+        {
+          "ref": "4.7", "title": "First billing to the C&I client", "start": "", "end": "", "after": "",
+          "out": "First invoice for power supplied under the PPA. The date follows commissioning and the start of supply.",
+          "does": ["Confirm open access approval and the start of supply", "Check the first invoice against the meter data and the PPA"],
+          "needs": "The joint meter reading and Satya's first invoice."
+        }
+      ]
+    },
+    {
+      "title": "Loan advisory (Phase 2, on request)", "was": "Debt syndication", "part": "C", "phase": 2,
+      "note": "Phase 2. This work starts only when Satya Renewables asks for it in writing and the fee is agreed. No dates are planned until then.",
+      "acts": [
+        {
+          "ref": "5.1", "title": "Bankable detailed project report (DPR) with a detailed financial model", "start": "", "end": "", "after": "",
+          "out": "Bankable DPR and financial model.", "does": ["Prepare the DPR from the PVsyst report, the EPC cost and the PPA terms", "Build the financial model with the lender's usual ratios"], "needs": "Written request from Satya to start Phase 2, and the agreed fee."
+        },
+        {
+          "ref": "5.2", "title": "Loan application filed with multiple lending agencies", "start": "", "end": "", "after": "5.1",
+          "out": "Loan applications filed and tracked in the Lenders table.", "does": ["Shortlist lenders with Satya", "File the applications and answer lenders' queries"], "needs": "Company financials, KYC and promoter documents."
+        }
+      ]
+    },
+    {
+      "title": "Private equity placement (Phase 2, on request)", "part": "D", "phase": 2,
+      "note": "Phase 2. This work starts only when Satya Renewables asks for it in writing and the fee is agreed. No dates are planned until then.",
+      "acts": [
+        {
+          "ref": "6.1", "title": "Placement of private equity for the project", "start": "", "end": "", "after": "",
+          "out": "Investor introduced and term sheet for the equity placement.", "does": ["Prepare the information memorandum", "Approach investors and manage the discussions"], "needs": "Written request from Satya to start Phase 2, and the agreed fee."
+        }
+      ]
+    }
+  ],
+  "dates": [
+    ["Phase 1 starts", "2027-01-01", "Engagement starts"],
+    ["PVsyst report issued", "2027-01-29", ""],
+    ["EPC contractor, modules and inverters selected", "2027-03-31", ""],
+    ["Plant design vetted", "2027-05-31", ""],
+    ["Letter of intent from the first buyer", "2027-06-30", ""],
+    ["MoU with the BESS supplier signed", "2027-06-30", ""],
+    ["First PPA signed", "2027-09-30", ""],
+    ["Phase 1 term of 12 months ends", "2027-12-31", "Retainer term of 12 months ends"]
+  ],
+  "fees": "From the term sheet of 29 December 2026, sent to Satya Renewables for review and not yet confirmed: retainer of ₹2.5 lakh a month plus GST for 12 months from 1 January 2027, invoiced in advance on the 1st of every month and payable within 7 days. Success fee for sale of power, per MW AC contracted with the buyer, plus GST: ₹7 lakh where jouleWise brings the buyer and ₹2 lakh where Satya Renewables brings the buyer, in five instalments: 10% on the letter of intent, 20% on signing of the PPA, 40% on the first tranche of equity, 20% on the final tranche of equity and 10% on first billing. Phase 2 fees for loan advisory and private equity placement are to be agreed in writing before that work starts. Travel and stay outside Delhi at actuals."
+}
