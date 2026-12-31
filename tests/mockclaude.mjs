@@ -45,6 +45,13 @@ const all = (m) => m.content.map((b) => (b.type === 'text' ? b.text : b.type ===
 
 function script(body) {
   const sys = (body.system ?? []).map((x) => x.text).join('');
+  if (/BOARD-SUGGEST/.test(sys)) { // a team board asking for suggestions on one master task
+    const u = all(body.messages[0]);
+    const title = /Master task: ([^\n]+)/.exec(u)?.[1] ?? '?';
+    if (/answer in prose/i.test(u)) return reply([text('I would start by measuring where the time goes before changing anything.')]);
+    const have = (u.match(/^- \[(?:open|done)\] .+$/gm) ?? []).length;
+    return reply([text(JSON.stringify({ reply: `For “${title}”, start by measuring, then fix the slowest part first. There ${have === 1 ? 'is 1 sub-task' : `are ${have} sub-tasks`} so far.`, subtasks: [{ title: 'Measure the load time of each dashboard query', why: 'It shows where the time goes before anything is changed.' }, { title: 'Add an index for the 15-minute block lookups', why: 'Block queries scan the whole table today.' }, { title: 'Agree the target load time with the plant users', why: 'It tells the team when to stop.' }] }))]);
+  }
   if (/PROPOSAL-DRAFT/.test(sys)) {
     const u = all(body.messages[0]);
     const client = /Client: ([^\n]+)/.exec(u)?.[1] ?? '?';

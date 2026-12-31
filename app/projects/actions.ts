@@ -11,6 +11,7 @@ import * as pf from '../../lib/site-files';
 import * as pt from '../../lib/site-tables';
 import * as sd from '../../lib/site-studio';
 import * as fee from '../../lib/site-fees';
+import { AiDown, suggest } from '../../lib/site-ai';
 
 class Stop extends Error {}
 const WEEK = 7 * 864e5;
@@ -49,7 +50,7 @@ async function run(form: FormData, work: (me: User, state: State, siteId: string
   try {
     said = await work(me, state, text(form, 'site'));
   } catch (e) {
-    if (e instanceof Stop || e instanceof ps.Refused || e instanceof DriveError) go(back, 'error', e.message);
+    if (e instanceof Stop || e instanceof ps.Refused || e instanceof DriveError || e instanceof AiDown) go(back, 'error', e.message);
     console.error('projects:', e);
     go(back, 'error', 'That did not save. Try again in a moment.');
   }
@@ -322,4 +323,73 @@ export const recordPayment = async (form: FormData) => run(form, async (me, stat
 export const removeInvoice = async (form: FormData) => run(form, async (me, state, id) => {
   await fee.removeInvoice(id, me, state, text(form, 'id'));
   return 'Invoice removed.';
+});
+
+// ---- Team boards: master tasks, their sub-tasks, the thread under each master task, and Claude when asked.
+const boardPath = (site: ps.Site, t: ps.STask) => `?task=${t.parentId || t.id}${t.parentId ? `#t-${t.id}` : ''}`;
+const dueFact = (t: ps.STask) => [t.due ? `Due ${ps.longDate(t.due)}` : '', t.priority === 'high' ? 'High priority' : ''].filter(Boolean).join(', ');
+// Everyone with a hand in a master task: who started it, who has a sub-task under it, and who has written in its thread.
+const circle = (site: ps.Site, master: ps.STask) => [...new Set([master.createdById, ...ps.subsOf(site, master.id).flatMap((x) => [x.assigneeId, x.createdById]), ...master.comments.map((n) => n.byId)])];
+const stillOn = (site: ps.Site, state: State, ids: string[], me: User) => state.users.filter((u) => ids.includes(u.id) && u.id !== me.id && ps.seatOf(site, u, state) !== 'none');
+
+export const addMaster = async (form: FormData) => {
+  const { me, state } = await who();
+  const back = backOf(form);
+  let t: ps.STask, site: ps.Site;
+  try {
+    ({ out: t, site } = await ps.addMaster(text(form, 'site'), me, state, { title: text(form, 'title'), details: String(form.get('details') ?? ''), due: text(form, 'due'), priority: text(form, 'priority') }));
+  } catch (e) {
+    if (e instanceof ps.Refused) go(back, 'error', e.message);
+    console.error('projects:', e);
+    go(back, 'error', 'That did not save. Try again in a moment.');
+  }
+  redirect(`/projects/${site.slug}?task=${t.id}&done=${encodeURIComponent('Master task started. Add its sub-tasks below.')}`);
+};
+export const addSub = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out, site } = await ps.addSub(id, me, state, { masterId: text(form, 'master'), title: text(form, 'title'), details: String(form.get('details') ?? ''), assigneeId: text(form, 'assigneeId'), due: text(form, 'due'), priority: text(form, 'priority'), noteId: text(form, 'note'), ideaId: text(form, 'idea') });
+  const t = out.task, to = state.users.find((u) => u.id === t.assigneeId);
+  if (to && to.id !== me.id) notify(mail(to, me, site, `${me.name} gave you a sub-task on ${site.name}: ${t.title}`, `${me.name} gave you a sub-task under “${out.master.title}” on the ${site.name} project.`, t.title, { path: boardPath(site, t), facts: dueFact(t), note: t.details ? { label: 'Details', text: t.details } : undefined, button: 'Open the task' }));
+  return to?.id === me.id ? 'Sub-task added for you.' : `Sub-task added for ${to?.name ?? 'them'}.`;
+});
+export const saveBoardTask = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out, site } = await ps.saveBoardTask(id, me, state, { id: text(form, 'id'), title: text(form, 'title'), details: String(form.get('details') ?? ''), assigneeId: text(form, 'assigneeId'), due: text(form, 'due'), priority: text(form, 'priority') });
+  const t = out.task, to = state.users.find((u) => u.id === t.assigneeId);
+  if (out.moved && to && to.id !== me.id) notify(mail(to, me, site, `${me.name} gave you a sub-task on ${site.name}: ${t.title}`, `${me.name} gave you a sub-task on the ${site.name} project.`, t.title, { path: boardPath(site, t), facts: dueFact(t), button: 'Open the task' }));
+  return t.parentId ? 'Sub-task updated.' : 'Master task updated.';
+});
+export const closeBoardTask = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out: t, site } = await ps.closeTask(id, me, state, text(form, 'id'), String(form.get('update') ?? ''));
+  const master = t.parentId ? ps.taskOf(site, t.parentId) : t;
+  const tell = t.parentId ? [t.createdById, t.assigneeId, master.createdById] : circle(site, master);
+  notify(stillOn(site, state, tell, me).flatMap((u) => mail(u, me, site, `${me.name} closed ${t.parentId ? 'a sub-task' : 'a master task'} on ${site.name}: ${t.title}`, `${me.name} closed this ${t.parentId ? `sub-task under “${master.title}”` : 'master task'} on the ${site.name} project.`, t.title, { path: boardPath(site, t), note: { label: 'Update', text: t.update }, button: 'Open the task' })));
+  const left = t.parentId ? ps.subsOf(site, master.id).filter((x) => x.status === 'open').length : 0;
+  return t.parentId ? (left ? `Sub-task closed. ${left} still open under this master task.` : 'Sub-task closed. Every sub-task is done, so the master task can be closed.') : 'Master task closed.';
+});
+export const reopenBoardTask = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out: t, site } = await ps.reopenTask(id, me, state, text(form, 'id'));
+  notify(stillOn(site, state, [t.assigneeId, t.createdById], me).flatMap((u) => mail(u, me, site, `${me.name} reopened a task on ${site.name}: ${t.title}`, `${me.name} reopened this on the ${site.name} project.`, t.title, { path: boardPath(site, t), button: 'Open the task' })));
+  return t.parentId ? 'Sub-task reopened.' : 'Master task reopened.';
+});
+export const removeBoardTask = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out: t } = await ps.removeBoardTask(id, me, state, text(form, 'id'));
+  return t.parentId ? 'Sub-task deleted.' : 'Master task deleted.';
+});
+export const postInThread = async (form: FormData) => run(form, async (me, state, id) => {
+  const { out, site } = await ps.commentTask(id, me, state, text(form, 'id'), String(form.get('text') ?? ''));
+  const t = out.task;
+  notify(stillOn(site, state, circle(site, t), me).flatMap((u) => mail(u, me, site, `${me.name} wrote on ${site.name}: ${t.title}`, `${me.name} wrote in the thread of this master task on the ${site.name} project.`, t.title, { path: boardPath(site, t), note: { label: 'Message', text: out.comment.text }, button: 'Open the thread' })));
+  return 'Posted.';
+});
+// Claude is asked in by a person, for one master task. Its answer goes into the thread; nothing else is changed.
+export const askClaude = async (form: FormData) => run(form, async (me, state, id) => {
+  const found = (await ps.allSites(state)).find((x) => x.id === id);
+  const seat = found ? ps.seatOf(found, me, state) : 'none';
+  if (!found || !ps.works(seat)) throw new ps.Refused('Only the project team can do that.');
+  if (!ps.isOpen(found)) throw new ps.Refused('Claude answers in the threads of team boards only.');
+  const master = ps.taskOf(found, text(form, 'id'));
+  if (master.parentId) throw new ps.Refused('Ask Claude from the master task.');
+  if (master.comments.filter((n) => n.ai).length >= ps.AI_PER_THREAD) throw new ps.Refused(`Claude has already answered ${ps.AI_PER_THREAD} times in this thread. Start a new master task for a new question.`);
+  const answer = await suggest(found, master, state.users, me, String(form.get('question') ?? '').slice(0, 1000));
+  await ps.addAiNote(id, me, state, master.id, answer.text, answer.ideas);
+  return answer.ideas.length ? `Claude answered with ${answer.ideas.length} ${answer.ideas.length === 1 ? 'idea' : 'ideas'} for sub-tasks.` : 'Claude answered in the thread.';
 });

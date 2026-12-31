@@ -85,5 +85,5 @@ check('M17 the lead or an admin reports progress by the start of an activity\'s 
 x = await A('report_activity_progress', { project: 'Satya Renewables', activity: 'Vetting of the plant design', percent: 140 });
 check('M18 progress outside 0 to 100 is refused', x.err && x.text.includes('Progress is a number from 0 to 100.'), x.text);
 x = await A('get_project', { project: 'S' });
-check('M19 a project name too short to be sure of is not guessed', x.err && x.text.includes('Their projects: Satya Renewables, Stellar Campa'), x.text);
+check('M19 a project name too short to be sure of is not guessed', x.err && x.text.includes('Their projects: ergOS Next Level, Satya Renewables, Stellar Campa'), x.text);
 done();

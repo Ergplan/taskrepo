@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { anyUser } from '../../lib/auth';
 import { getState, today as todayIST } from '../../lib/data';
-import { allSites, longDate, seatOf, summary } from '../../lib/sites';
+import { allSites, crew, isOpen, longDate, mastersOf, seatOf, summary } from '../../lib/sites';
 import { logout } from '../actions';
 import { Cancel, Submit } from '../client';
 import { Notice, type Query } from '../ui';
@@ -72,10 +72,19 @@ export default async function Projects({ searchParams }: { searchParams: Promise
                 <Link className="glass ps-card" href={`/projects/${s.slug}`}>
                   <span className="ps-over">{s.place || 'Project'}</span>
                   <b>{s.name}</b>
+                  {isOpen(s) ? (
+                    <>
+                      <span className="meta">Team board: {mastersOf(s).filter((t) => t.status === 'open').length} open master {mastersOf(s).filter((t) => t.status === 'open').length === 1 ? 'task' : 'tasks'}{mine ? `, ${mine} of your sub-tasks open` : ''}</span>
+                      <span className="meta">{crew(s, state).length} {crew(s, state).length === 1 ? 'person' : 'people'} on it</span>
+                    </>
+                  ) : (
+                    <>
                   <span className="ps-meter go" role="img" aria-label={`${sum.percent}% done`}><i style={{ width: `${sum.percent}%` }} /></span>
                   <span className="meta">{sum.percent}% done, {sum.open} open {sum.open === 1 ? 'task' : 'tasks'}{mine ? `, ${mine} yours` : ''}</span>
                   <span className="meta">Lead: {name(s.leadId) || 'not chosen yet'}</span>
                   <span className="meta">{sum.next ? `Next key date: ${sum.next.title}, ${longDate(sum.next.date)}` : 'No key date ahead'}</span>
+                    </>
+                  )}
                   {late > 0 && <span className="chip bad">{late} late</span>}
                 </Link>
               </li>

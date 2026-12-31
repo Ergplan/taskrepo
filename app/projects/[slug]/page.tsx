@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { Board } from './board';
+import { aiOn } from '../../../lib/site-ai';
 import { notFound, redirect } from 'next/navigation';
 import { anyUser } from '../../../lib/auth';
 import { getState, today as todayIST } from '../../../lib/data';
-import { actState, crew, isDate, longDate, openSite, runs, type Seat, staffOf, summary } from '../../../lib/sites';
+import { actState, crew, isDate, isOpen, longDate, mastersOf, openSite, runs, type Seat, staffOf, summary } from '../../../lib/sites';
 import { logout } from '../../actions';
 import { Cancel, Copy, Submit } from '../../client';
 import { Notice, type Query } from '../../ui';
@@ -218,12 +220,13 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const everyone = [...state.users, ...state.staff];
   const tabRaw = sp.tab ?? '';
   const stream = tabRaw.startsWith('s-') ? site.streams.find((s) => s.id === tabRaw.slice(2)) : undefined;
-  const tab = stream ? tabRaw : ['plan', 'tasks', 'files', 'design', 'people'].includes(tabRaw) || (tabRaw === 'fees' && seat === 'admin') ? tabRaw : 'overview';
+  const board = isOpen(site); // a team board has master tasks and threads in place of a plan
+  const tab = board ? (tabRaw === 'people' ? tabRaw : 'work') : stream ? tabRaw : ['plan', 'tasks', 'files', 'design', 'people'].includes(tabRaw) || (tabRaw === 'fees' && seat === 'admin') ? tabRaw : 'overview';
   const view = sp.view === 'calendar' || sp.view === 'heat' ? sp.view : 'gantt';
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.m ?? '') ? (sp.m as string) : (today < site.start && isDate(site.start) ? site.start : today).slice(0, 7);
   const task = sp.task ?? '';
   const act = sp.act ?? '';
-  const here = link(site, { tab: tab === 'overview' ? '' : tab, view: tab === 'plan' && view !== 'gantt' ? view : '', m: tab === 'plan' && view === 'calendar' ? sp.m : '', show: tab === 'tasks' ? sp.show : '', gear: tab === 'design' ? sp.gear : '', task: tab === 'tasks' || stream ? task : '' });
+  const here = board && tab === 'work' ? link(site, { task, show: sp.show === 'mine' || sp.show === 'closed' ? sp.show : '' }) : link(site, { tab: tab === 'overview' ? '' : tab, view: tab === 'plan' && view !== 'gantt' ? view : '', m: tab === 'plan' && view === 'calendar' ? sp.m : '', show: tab === 'tasks' ? sp.show : '', gear: tab === 'design' ? sp.gear : '', task: tab === 'tasks' || stream ? task : '' });
   const edit = /^[0-9a-f]{12}:[0-9a-f]{12}$/.test(sp.edit ?? '') ? (sp.edit as string) : ''; // a table row being changed: table:row
   const c: Ctx = { site, seat, me, state, today, here, edit, people: crew(site, state), name: (id) => everyone.find((u) => u.id === id)?.name ?? (id ? 'Someone' : '') };
   const sum = summary(site, today);
@@ -242,14 +245,31 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <p className="ps-over">{seat === 'client' ? 'Project' : <Link href="/projects">Projects</Link>}{site.place ? ` / ${site.place}` : ''}</p>
           <h1>{site.name}</h1>
         </div>
-        <p className="ps-facts">
-          <span>Lead: <b>{c.name(site.leadId) || 'not chosen yet'}</b></span>
-          <span>{longDate(site.start)}{site.end ? ` to ${longDate(site.end)}` : ' onwards'}</span>
-          <span><Meter value={sum.percent} tone="go" /> {sum.percent}% done</span>
-          <span className="chip">{SEAT[seat]}</span>
-        </p>
+        {board ? (
+          <p className="ps-facts">
+            <span><b>{mastersOf(site).filter((t) => t.status === 'open').length}</b> open master {mastersOf(site).filter((t) => t.status === 'open').length === 1 ? 'task' : 'tasks'}</span>
+            <span><b>{c.people.length}</b> {c.people.length === 1 ? 'person' : 'people'}</span>
+            <span className="chip">{SEAT[seat]}</span>
+          </p>
+        ) : (
+          <p className="ps-facts">
+            <span>Lead: <b>{c.name(site.leadId) || 'not chosen yet'}</b></span>
+            <span>{longDate(site.start)}{site.end ? ` to ${longDate(site.end)}` : ' onwards'}</span>
+            <span><Meter value={sum.percent} tone="go" /> {sum.percent}% done</span>
+            <span className="chip">{SEAT[seat]}</span>
+          </p>
+        )}
       </header>
       <Notice sp={sp} />
+      {board ? (
+        <nav className="ps-menu" aria-label="Project sections">
+          <div className="ps-tabs">
+            <Link href={link(site)} aria-current={on('work')}>Work <span>{mastersOf(site).filter((t) => t.status === 'open').length}</span></Link>
+            <Link href={link(site, { tab: 'people' })} aria-current={on('people')}>People</Link>
+            {mine > 0 && <Link className="ps-mine" href={link(site, { show: 'mine' })}>Your open sub-tasks <span>{mine}</span></Link>}
+          </div>
+        </nav>
+      ) : (
       <nav className="ps-menu" aria-label="Project sections">
         <div className="ps-tabs">
           <Link href={link(site)} aria-current={on('overview')}>Overview</Link>
@@ -268,9 +288,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           </div>
         )}
       </nav>
+      )}
       <div className="ps-body">
         <div className="ps-main">
-          {tab === 'plan' ? <Plan c={c} view={view} month={month} open={act} /> : tab === 'tasks' ? <Tasks c={c} show={sp.show ?? ''} open={task} /> : tab === 'people' ? <People c={c} /> : tab === 'files' ? <Files c={c} /> : tab === 'fees' ? <Fees c={c} /> : tab === 'design' ? <Studio c={c} sp={sp} /> : stream ? <StreamTab c={c} s={stream} open={task} act={act} /> : <Overview c={c} />}
+          {tab === 'work' ? <Board c={c} open={task} show={sp.show ?? ''} ai={aiOn()} /> : tab === 'plan' ? <Plan c={c} view={view} month={month} open={act} /> : tab === 'tasks' ? <Tasks c={c} show={sp.show ?? ''} open={task} /> : tab === 'people' ? <People c={c} /> : tab === 'files' ? <Files c={c} /> : tab === 'fees' ? <Fees c={c} /> : tab === 'design' ? <Studio c={c} sp={sp} /> : stream ? <StreamTab c={c} s={stream} open={task} act={act} /> : <Overview c={c} />}
         </div>
       </div>
     </div>

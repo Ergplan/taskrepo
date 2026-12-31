@@ -34,6 +34,8 @@ def case(cid, area, role, title, steps, expected):
 
 def go(page, path="/"):
     page.goto(BASE + path)
+    # The filters only answer once the page's script has taken hold of them; choosing one sooner does nothing.
+    page.wait_for_function("() => { const f = document.querySelector('form.filters'); return !f || Object.keys(f).some((k) => k.startsWith('__reactProps')); }", timeout=8000)
     return page
 
 

@@ -17,10 +17,14 @@ export type Stream = { id: string; no: number; part: string; title: string; note
 // base: the dates frozen when the lead set the baseline, to measure slippage against. afterId: the activity this one waits for.
 export type Activity = { id: string; streamId: string; title: string; start: string; end: string; ownerId: string; progress: number; auto: boolean; note: string; base?: { start: string; end: string }; afterId?: string };
 export type KeyDate = { id: string; title: string; date: string; streamId: string; doneAt: number };
-export type Note = { id: string; byId: string; text: string; at: number };
+// On a team board, Claude can be asked into a master task's thread: its note is marked `ai`, says who asked, and may carry
+// ideas for sub-tasks that anyone on the project can take up.
+export type Idea = { id: string; title: string; why: string; takenAs?: string };
+export type Note = { id: string; byId: string; text: string; at: number; ai?: boolean; askedById?: string; ideas?: Idea[] };
 export type STask = {
   id: string; streamId: string; actId: string; title: string; details: string; assigneeId: string; createdById: string;
   priority: 'high' | 'normal' | 'low'; due: string; status: 'open' | 'closed'; createdAt: number; closedAt: number; closedById: string; update: string; comments: Note[];
+  parentId?: string; // on a team board: the master task this sub-task belongs to
 };
 export type Entry = { id: string; at: number; byId: string; text: string };
 // A file kept in the project's folder on Google Drive. `taskId` and `actId` say what it is attached to, if anything.
@@ -33,6 +37,7 @@ export type Table = { id: string; streamId: string; title: string; cols: string[
 export type Site = {
   id: string; slug: string; name: string; client: string; place: string; about: string; leadId: string; memberIds: string[];
   start: string; end: string; streams: Stream[]; acts: Activity[]; dates: KeyDate[]; tasks: STask[]; log: Entry[]; createdAt: number;
+  kind?: 'open'; // a team board: no plan to keep; anyone on it starts master tasks and hands out sub-tasks
   files?: SFile[]; pending?: Pending[]; folders?: { root: string; streams: Record<string, string> }; tables?: Table[]; designs?: Design[]; baseAt?: number; baseById?: string; reminded?: Record<string, string>; // reminded: the day each person last got the morning email
 };
 type All = { sites: Site[]; seeded: string[] };
@@ -192,13 +197,24 @@ async function edit<R>(change: (all: All) => R): Promise<R> {
 // Every project, adding the starting two the first time the Projects page is opened.
 export async function allSites(state: State): Promise<Site[]> {
   const all = await read();
-  const missing = [...SEEDS.map((s) => s.key), 'satya-tables', 'fee-notes', 'satya-plan-1'].filter((k) => !all.seeded.includes(k));
+  const missing = [...SEEDS.map((s) => s.key), 'satya-tables', 'fee-notes', 'satya-plan-1', 'ergos-next'].filter((k) => !all.seeded.includes(k));
   if (!missing.length) return all.sites;
   return edit((doc) => {
     for (const s of SEEDS) {
       if (doc.seeded.includes(s.key)) continue;
       doc.seeded.push(s.key);
       if (!doc.sites.some((x) => x.slug === s.slug)) doc.sites.push(fromSeed(s, state));
+    }
+    if (!doc.seeded.includes('ergos-next')) {
+      doc.seeded.push('ergos-next');
+      if (!doc.sites.some((x) => x.slug === 'ergos-next-level')) {
+        doc.sites.push({
+          id: newId(), slug: 'ergos-next-level', name: 'ergOS Next Level', client: 'jouleWise', place: '', kind: 'open', leadId: '', memberIds: [],
+          about: 'Making ergOS better. Anyone on the project starts a master task for an improvement, breaks it into sub-tasks for other people, and the discussion runs under it.',
+          start: '2026-12-31', end: '', streams: [], acts: [], dates: [], tasks: [], createdAt: Date.now(),
+          log: [{ id: newId(), at: Date.now(), byId: '', text: 'Project set up as a team board. An admin adds the people under People.' }],
+        });
+      }
     }
     if (!doc.seeded.includes('fee-notes')) {
       doc.seeded.push('fee-notes');
@@ -602,6 +618,7 @@ export const closeTask = (id: string, me: User, state: State, taskId: string, up
   const t = taskOf(site, taskId);
   if (!holds(t, me, seat)) throw new Refused('Only the person doing the task, the person who gave it, or the project lead can close it.');
   if (t.status !== 'open') throw new Refused('That task is already closed.');
+  if (isOpen(site) && !t.parentId && subsOf(site, t.id).some((x) => x.status === 'open')) throw new Refused('Close its open sub-tasks first.');
   Object.assign(t, { status: 'closed', closedAt: Date.now(), closedById: me.id, update: need(lines(update, 4000), 'The update') });
   note(site, me, `Closed the task ${t.title}.`);
   return t;
@@ -610,6 +627,7 @@ export const reopenTask = (id: string, me: User, state: State, taskId: string) =
   const t = taskOf(site, taskId);
   if (!holds(t, me, seat)) throw new Refused('Only the person doing the task, the person who gave it, or the project lead can reopen it.');
   if (t.status === 'open') throw new Refused('That task is already open.');
+  if (t.parentId && site.tasks.find((x) => x.id === t.parentId)?.status === 'closed') throw new Refused('Reopen its master task first.');
   Object.assign(t, { status: 'open', closedAt: 0, closedById: '' });
   note(site, me, `Reopened the task ${t.title}.`);
   return t;
@@ -621,6 +639,73 @@ export const commentTask = (id: string, me: User, state: State, taskId: string, 
   t.comments.push(c);
   return { task: t, comment: c };
 });
+// ---- Team boards (site.kind === 'open'). There is no plan and no work streams. Anyone on the project starts a master
+// task, breaks it into sub-tasks for other people on the project, and the talk about it runs underneath the master task.
+export const isOpen = (site: Site) => site.kind === 'open';
+export const mastersOf = (site: Site) => site.tasks.filter((t) => !t.parentId);
+export const subsOf = (site: Site, masterId: string) => site.tasks.filter((t) => t.parentId === masterId);
+const mustBeBoard = (site: Site) => { if (!isOpen(site)) throw new Refused('This project keeps a plan. Add its tasks under a work stream.'); };
+const blank = { streamId: '', actId: '', status: 'open' as const, closedAt: 0, closedById: '', update: '', comments: [] as Note[] };
+export const addMaster = (id: string, me: User, state: State, raw: Record<string, unknown>) => on(id, me, state, (site, seat) => {
+  mustBeBoard(site); mustWork(seat);
+  if (site.tasks.length >= 3000) throw new Refused('This project has reached 3,000 tasks.');
+  const task: STask = { ...blank, comments: [], id: newId(), title: need(clean(raw.title, 200), 'The master task'), details: lines(raw.details, 4000), assigneeId: me.id, createdById: me.id, priority: PRIORITY.find((p) => p === raw.priority) ?? 'normal', due: dateOr(raw.due, 'The due date'), createdAt: Date.now() };
+  site.tasks.push(task);
+  note(site, me, `Started the master task ${task.title}.`);
+  return task;
+});
+export const addSub = (id: string, me: User, state: State, raw: Record<string, unknown>) => on(id, me, state, (site, seat) => {
+  mustBeBoard(site); mustWork(seat);
+  const master = taskOf(site, String(raw.masterId));
+  if (master.parentId) throw new Refused('A sub-task cannot have sub-tasks of its own.');
+  if (master.status !== 'open') throw new Refused('Reopen the master task before adding to it.');
+  if (subsOf(site, master.id).length >= 100) throw new Refused('A master task can have up to 100 sub-tasks.');
+  if (site.tasks.length >= 3000) throw new Refused('This project has reached 3,000 tasks.');
+  const assigneeId = person(site, state, clean(raw.assigneeId, 20), 'The person');
+  if (!assigneeId) throw new Refused('Choose who the sub-task is for.');
+  const task: STask = { ...blank, comments: [], id: newId(), parentId: master.id, title: need(clean(raw.title, 200), 'The sub-task'), details: lines(raw.details, 4000), assigneeId, createdById: me.id, priority: PRIORITY.find((p) => p === raw.priority) ?? 'normal', due: dateOr(raw.due, 'The due date'), createdAt: Date.now() };
+  // Taking up one of Claude's ideas marks it as taken, so two people do not add the same thing.
+  const idea = raw.ideaId ? master.comments.find((n) => n.id === raw.noteId)?.ideas?.find((i) => i.id === raw.ideaId) : undefined;
+  if (raw.ideaId && !idea) throw new Refused('That suggestion is no longer there.');
+  if (idea?.takenAs && site.tasks.some((x) => x.id === idea.takenAs)) throw new Refused('That suggestion has already been added as a sub-task.');
+  if (idea) idea.takenAs = task.id;
+  site.tasks.push(task);
+  note(site, me, `Gave ${state.users.find((u) => u.id === assigneeId)?.name ?? 'someone'} the sub-task ${task.title}.`);
+  return { task, master };
+});
+export const saveBoardTask = (id: string, me: User, state: State, raw: Record<string, unknown>) => on(id, me, state, (site, seat) => {
+  mustBeBoard(site);
+  const t = taskOf(site, String(raw.id));
+  if (!holds(t, me, seat)) throw new Refused('Only the person doing it, the person who added it, or the project lead can change it.');
+  if (t.status !== 'open') throw new Refused('Reopen it before changing it.');
+  const before = t.assigneeId;
+  const assigneeId = t.parentId ? person(site, state, clean(raw.assigneeId, 20), 'The person') : t.assigneeId;
+  if (!assigneeId) throw new Refused('Choose who the sub-task is for.');
+  Object.assign(t, { title: need(clean(raw.title, 200), t.parentId ? 'The sub-task' : 'The master task'), details: lines(raw.details, 4000), due: dateOr(raw.due, 'The due date'), priority: PRIORITY.find((p) => p === raw.priority) ?? t.priority, assigneeId });
+  note(site, me, `Changed ${t.parentId ? 'the sub-task' : 'the master task'} ${t.title}.`);
+  return { task: t, moved: before !== t.assigneeId };
+});
+export const removeBoardTask = (id: string, me: User, state: State, taskId: string) => on(id, me, state, (site, seat) => {
+  mustBeBoard(site);
+  const t = taskOf(site, taskId);
+  if (!(runs(seat) || (works(seat) && t.createdById === me.id))) throw new Refused('Only the person who added it, the project lead or an admin can delete it.');
+  if (!t.parentId && subsOf(site, t.id).length) throw new Refused('Delete its sub-tasks first.');
+  site.tasks = site.tasks.filter((x) => x !== t);
+  (site.files ?? []).forEach((f) => { if (f.taskId === t.id) f.taskId = ''; });
+  note(site, me, `Deleted ${t.parentId ? 'the sub-task' : 'the master task'} ${t.title}.`);
+  return t;
+});
+// Claude's answer, written into the master task's thread for everyone on it to see.
+export const addAiNote = (id: string, me: User, state: State, masterId: string, text: string, ideas: { title: string; why: string }[]) => on(id, me, state, (site, seat) => {
+  mustBeBoard(site); mustWork(seat);
+  const t = taskOf(site, masterId);
+  if (t.comments.length >= 500) throw new Refused('This thread has reached 500 messages.');
+  const n: Note = { id: newId(), byId: 'claude', askedById: me.id, ai: true, at: Date.now(), text: lines(text, 3000), ideas: ideas.slice(0, 8).map((i) => ({ id: newId(), title: clean(i.title, 200), why: clean(i.why, 300) })).filter((i) => i.title.length >= 3) };
+  t.comments.push(n);
+  return { task: t, note: n };
+});
+export const AI_PER_THREAD = 20;
+
 export const removeTask = (id: string, me: User, state: State, taskId: string) => on(id, me, state, (site, seat) => {
   mustRun(seat);
   const t = taskOf(site, taskId);

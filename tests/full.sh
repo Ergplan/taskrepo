@@ -48,6 +48,7 @@ run studio-unit env APP=/home/claude/tasks-app node --experimental-strip-types $
 fresh X=1; seed 2; run studio python3 $T/studio.py
 fresh X=1; seed 2; run workspace python3 $T/workspace.py
 fresh X=1; seed 2; run satyaplan python3 $T/satyaplan.py
+fresh ANTHROPIC_API_KEY=test-key-local ANTHROPIC_API_URL=http://127.0.0.1:3333 RESEND_API_KEY=local-test-x MAIL_API_URL=http://127.0.0.1:3222/emails APP_URL=http://localhost:3111; seed 2; run teamboard python3 $T/teamboard.py
 pkill -f mockvoice; (node $T/mockvoice.mjs > /tmp/mockvoice.log 2>&1 &); sleep 1
 fresh OPENAI_API_KEY=test-voice-key VOICE_API_URL=http://127.0.0.1:3555; seed 2; run help python3 $T/help.py
 pkill -f mockvoice
