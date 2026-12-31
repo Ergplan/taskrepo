@@ -158,7 +158,7 @@ export function satyaPlan(site: Site) {
   }
   const x = site as Site & { fees?: { note: string } };
   if (x.fees?.note.startsWith('From the proposal of 24 December 2026')) x.fees.note = plan.fees;
-  site.log.unshift({ id: newId(), at: Date.now(), byId: '', text: 'The plan was brought in line with the term sheet of 29 December 2026 and a first set of dates was loaded. Dates and owners are for the lead to confirm.' });
+  site.log.unshift({ id: newId(), at: Date.now(), byId: '', text: 'The plan was brought in line with the signed term sheet of 29 December 2026 and a first set of dates was loaded. Dates and owners are for the lead to confirm.' });
 }
 
 // ---- storage. The left menu reads a copy up to 20 seconds old; a project page always reads storage.

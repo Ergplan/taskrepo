@@ -57,7 +57,7 @@ with sync_playwright() as p:
     flags = a.locator('.ps-rows > li.ps-row .c-state .chip.warn').all_inner_texts()
     check('P13 the loaded dates do not clash with each other; the one clash flagged is with the dates the team had already set', len(flags) == 1 and 'Starts before PVsyst' in flags[0] and a.locator('#a-' + ac['BESS analysis for the project']['id'] + ' .c-state .chip.warn').count() == 1, flags)
     a.goto(P); a.wait_for_load_state('networkidle')
-    check('P14 the overview says what was done, and the streams read in the new order', 'brought in line with the term sheet of 29 December 2026' in a.inner_text('.ps-main') and [x.strip().split('\n')[-1].strip() for x in a.locator('.ps-streams a').all_inner_texts()][:6] == [p['title'] for p in PLAN['streams']], a.locator('.ps-streams a').all_inner_texts())
+    check('P14 the overview says what was done, and the streams read in the new order', 'brought in line with the signed term sheet of 29 December 2026' in a.inner_text('.ps-main') and [x.strip().split('\n')[-1].strip() for x in a.locator('.ps-streams a').all_inner_texts()][:6] == [p['title'] for p in PLAN['streams']], a.locator('.ps-streams a').all_inner_texts())
     a.goto(P + '?tab=fees'); a.wait_for_load_state('networkidle')
     check('P15 the Fees tab, for admins, shows the term sheet\'s terms', '₹7 lakh where jouleWise brings the buyer' in a.inner_text('.ps-main'))
     before = json.dumps(satya(), sort_keys=True); a.goto(BASE + '/projects'); a.wait_for_load_state('networkidle'); a.goto(P + '?tab=plan'); a.wait_for_load_state('networkidle')

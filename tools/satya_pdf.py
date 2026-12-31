@@ -44,9 +44,9 @@ doc = BaseDocTemplate(sys.argv[2], pagesize=A4, leftMargin=18 * mm, rightMargin=
 doc.addPageTemplates(PageTemplate(id='p', frames=[Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id='f', leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)], onPage=page))
 S = []
 S += [Paragraph('Activity plan', h1), Paragraph('Satya Renewables Private Limited, 140 MW AC solar park, Jhansi, Uttar Pradesh', st('sub', font='FM', fontSize=11.5, leading=16)),
-      Paragraph('Draft 1, 30 December 2026. Project lead: Ajeet Rai.', st('meta', fontSize=9.6, leading=14, color=MUTED, spaceAfter=10))]
+      Paragraph('Draft 1, 31 December 2026. Project lead: Ajeet Rai.', st('meta', fontSize=9.6, leading=14, color=MUTED, spaceAfter=10))]
 S += [Paragraph(esc('This plan lists every activity in the engagement, in the order we expect to do it, with what each one delivers and what we need from Satya Renewables to do it. '
-      'It follows the term sheet of 29 December 2026 (ref. JW/SRPL/ADV/2026-27/005), which is with Satya Renewables for review. '
+      'It follows the signed term sheet of 29 December 2026 (ref. JW/SRPL/ADV/2026-27/005). '
       'Phase 1 starts on 1 January 2027 and runs for 12 months: the energy advisory retainer in three work streams, and the sale of power. '
       'Phase 2, loan advisory and private equity placement, starts only when Satya Renewables asks for it in writing, so it carries no dates here.'), body), Spacer(1, 6),
       Paragraph(esc('<b>The dates are a first proposal, not commitments.</b> They assume the EPC contractor is chosen by the end of March and that land and grid connectivity do not hold up construction. '
@@ -98,8 +98,7 @@ for i, s in enumerate(plan['streams'], 1):
 
 # ---- what is still open
 S.append(Paragraph('Points to confirm before the dates are fixed', h2))
-for t in ['Has Satya Renewables accepted the term sheet of 29 December 2026 as sent?',
-          'What commissioning date is Satya Renewables working to, and are the land and the grid connectivity in place? With the EPC contractor chosen by the end of March, construction has about seven months inside the 12-month term, which is short for 140 MW AC.',
+for t in ['What commissioning date is Satya Renewables working to, and are the land and the grid connectivity in place? With the EPC contractor chosen by the end of March, construction has about seven months inside the 12-month term, which is short for 140 MW AC.',
           'Is an EPC contractor already shortlisted, or does the selection start from the beginning?',
           'Will the power be sold as group captive or to third parties? This decides how much work the shareholders’ agreement is, and when it starts.',
           'Who owns each work stream? Every activity in this draft still needs a named owner.']:
