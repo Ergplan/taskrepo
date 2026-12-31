@@ -663,7 +663,7 @@ export const addSub = (id: string, me: User, state: State, raw: Record<string, u
   if (site.tasks.length >= 3000) throw new Refused('This project has reached 3,000 tasks.');
   const assigneeId = person(site, state, clean(raw.assigneeId, 20), 'The person');
   if (!assigneeId) throw new Refused('Choose who the sub-task is for.');
-  const task: STask = { ...blank, comments: [], id: newId(), parentId: master.id, title: need(clean(raw.title, 200), 'The sub-task'), details: lines(raw.details, 4000), assigneeId, createdById: me.id, priority: PRIORITY.find((p) => p === raw.priority) ?? 'normal', due: dateOr(raw.due, 'The due date'), createdAt: Date.now() };
+  const task: STask = { ...blank, comments: [], id: newId(), parentId: master.id, title: need(clean(raw.title, 300), 'The sub-task'), details: lines(raw.details, 4000), assigneeId, createdById: me.id, priority: PRIORITY.find((p) => p === raw.priority) ?? 'normal', due: dateOr(raw.due, 'The due date'), createdAt: Date.now() };
   // Taking up one of Claude's ideas marks it as taken, so two people do not add the same thing.
   const idea = raw.ideaId ? master.comments.find((n) => n.id === raw.noteId)?.ideas?.find((i) => i.id === raw.ideaId) : undefined;
   if (raw.ideaId && !idea) throw new Refused('That suggestion is no longer there.');
@@ -681,7 +681,7 @@ export const saveBoardTask = (id: string, me: User, state: State, raw: Record<st
   const before = t.assigneeId;
   const assigneeId = t.parentId ? person(site, state, clean(raw.assigneeId, 20), 'The person') : t.assigneeId;
   if (!assigneeId) throw new Refused('Choose who the sub-task is for.');
-  Object.assign(t, { title: need(clean(raw.title, 200), t.parentId ? 'The sub-task' : 'The master task'), details: lines(raw.details, 4000), due: dateOr(raw.due, 'The due date'), priority: PRIORITY.find((p) => p === raw.priority) ?? t.priority, assigneeId });
+  Object.assign(t, { title: need(clean(raw.title, t.parentId ? 300 : 200), t.parentId ? 'The sub-task' : 'The master task'), details: lines(raw.details, 4000), due: dateOr(raw.due, 'The due date'), priority: PRIORITY.find((p) => p === raw.priority) ?? t.priority, assigneeId });
   note(site, me, `Changed ${t.parentId ? 'the sub-task' : 'the master task'} ${t.title}.`);
   return { task: t, moved: before !== t.assigneeId };
 });

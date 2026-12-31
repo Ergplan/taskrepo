@@ -289,7 +289,7 @@
 }
 
 /* ---- A team board: master tasks on the left, the open one on the right with its sub-tasks and its thread */
-.bd { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 22px; align-items: start; }
+.bd { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .bd-list { display: grid; gap: 10px; position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
 .bd-filter { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(31, 52, 84, 0.07); }
 .bd-filter a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; border-radius: 9px; color: var(--ink-muted); font-size: 13.5px; font-weight: 500; text-decoration: none; }
@@ -316,23 +316,30 @@
 .bd-details { max-width: 80ch; font-size: 14.5px; line-height: 22px; }
 .bd-update { padding: 10px 14px; border-radius: 12px; background: rgba(22, 132, 84, 0.08); font-size: 14px; line-height: 21px; white-space: pre-wrap; }
 .bd-block { display: grid; gap: 8px; }
+.bd-block + .bd-block { padding-top: 16px; border-top: 1px solid var(--line-strong); }
 .bd-block > h3 { font-size: 13px; font-weight: 600; color: var(--ink-muted); }
 .bd-subs { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.bd-sub { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 116px) auto auto; align-items: center; gap: 2px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.bd-sub { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: 2px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.bd-sub > .bd-tick { margin-top: 2px; }
+.bd-sub > .bd-meta { grid-column: 2; align-items: center; gap: 4px 10px; }
 .bd-sub > b { font-weight: 500; overflow-wrap: anywhere; }
 .bd-sub.done > b { color: var(--ink-muted); text-decoration: line-through; text-decoration-color: rgba(31, 52, 84, 0.35); }
 .bd-tick { display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: 6px; font-size: 12px; line-height: 1; color: #fff; }
 .bd-sub.done .bd-tick { background: #168454; border-color: #168454; }
-.bd-who { color: var(--ink-muted); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bd-sub > .acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin: 0; }
-.bd-sub:has(> .acts details[open]) > .acts { grid-column: 1 / -1; }
+.bd-who { color: var(--ink-muted); font-size: 13px; }
+.bd-sub > .acts { grid-column: 3; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin: 0; }
+.bd-sub:has(> .acts details[open]) > .acts { grid-column: 1 / -1; grid-row: auto; }
 .bd-sub > .acts details[open] { flex-basis: 100%; }
 .bd-sub > .acts details[open] > summary { margin-left: auto; width: max-content; display: flex; }
 .bd-sub > .acts:has(details[open]) > :not(details[open]) { display: none; }
 .bd-sub > .acts details[open] > form, .bd-ideas details[open] > form, .bd-ask[open] > form, .bd-foot details[open] > form { margin-top: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
 .bd-more { grid-column: 2 / -1; font-size: 13px; line-height: 19px; color: var(--ink-muted); white-space: pre-wrap; }
-.bd-add { display: grid; grid-template-columns: minmax(0, 1fr) 190px 150px auto; gap: 8px; align-items: center; }
-.bd-add input, .bd-add select { min-height: 36px; }
+.bd-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px 10px; align-items: end; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.6); }
+.bd-add > h4 { grid-column: 1 / -1; margin: 0; align-self: start; font-size: 13.5px; line-height: 18px; font-weight: 600; }
+.bd-add label { display: grid; gap: 4px; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--ink-muted); }
+.bd-add label.wide { grid-column: 1 / -1; }
+.bd-add input, .bd-add select { width: 100%; min-width: 0; min-height: 38px; font-size: 14px; }
+.bd-ideas .bd-add { padding: 0; border: 0; background: none; }
 .bd-thread { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .bd-msg { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
 .bd-face { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: rgba(31, 52, 84, 0.1); font-size: 12px; font-weight: 600; color: var(--ink-muted); }
@@ -360,9 +367,6 @@
   .bd-list { position: static; max-height: none; }
   .bd-pane { padding: 16px 14px; }
   .bd-filter a, .bd-item { min-height: 44px; }
-  .bd-sub { grid-template-columns: 22px minmax(0, 1fr) auto; }
-  .bd-who, .bd-due { grid-column: 2; }
-  .bd-sub > .acts { grid-column: 3; grid-row: 1 / span 3; align-self: start; }
   .bd-add { grid-template-columns: 1fr; }
   .bd-add input, .bd-add select, .bd .btn { min-height: 40px; }
   .bd-say { grid-template-columns: 1fr; }

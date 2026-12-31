@@ -128,8 +128,7 @@ function Master({ c, t, ai, can }: { c: Ctx; t: STask; ai: boolean; can: boolean
               <li key={s.id} id={`t-${s.id}`} className={`bd-sub${s.status === 'closed' ? ' done' : ''}`}>
                 <span className="bd-tick" aria-hidden="true">{s.status === 'closed' ? '✓' : ''}</span>
                 <b>{s.title}</b>
-                <span className="bd-who">{c.name(s.assigneeId)}</span>
-                <span className="bd-due">{dueChip(s, c.today)}</span>
+                <span className="bd-meta"><span className="bd-who">{c.name(s.assigneeId)}</span>{dueChip(s, c.today)}</span>
                 <span className="acts">
                   {s.status === 'open' && holds(s) && (
                     <>
@@ -143,10 +142,10 @@ function Master({ c, t, ai, can }: { c: Ctx; t: STask; ai: boolean; can: boolean
                       <details name="bd-act">
                         <summary className="iconbtn" title="Change" aria-label={`Change the sub-task ${s.title}`}><Pen /></summary>
                         <form action={saveBoardTask} className="grid" autoComplete="off"><Ids c={c} id={s.id} />
-                          <label className="wide">Sub-task<input name="title" required minLength={3} maxLength={200} defaultValue={s.title} /></label>
-                          <label>For<People c={c} value={s.assigneeId} /></label>
-                          <label>Due<input type="date" name="due" defaultValue={s.due} /></label>
-                          <label className="wide">Details<textarea name="details" rows={2} maxLength={4000} defaultValue={s.details} /></label>
+                          <label className="wide">What needs doing<input name="title" required minLength={3} maxLength={300} defaultValue={s.title} /></label>
+                          <label>Who it is for<People c={c} value={s.assigneeId} /></label>
+                          <label>Due date, if any<input type="date" name="due" defaultValue={s.due} /></label>
+                          {s.details ? <label className="wide">More detail<textarea name="details" rows={2} maxLength={4000} defaultValue={s.details} /></label> : <input type="hidden" name="details" value="" />}
                           <div className="formacts"><Submit>Save sub-task</Submit><Cancel /></div>
                         </form>
                       </details>
@@ -171,25 +170,26 @@ function Master({ c, t, ai, can }: { c: Ctx; t: STask; ai: boolean; can: boolean
         ) : <Empty>No sub-tasks yet. Break the work into pieces and give each to someone.</Empty>}
         {can && isOpenNow && (
           <form action={addSub} className="bd-add" autoComplete="off"><Ids c={c} /><input type="hidden" name="master" value={t.id} />
-            <input name="title" required minLength={3} maxLength={200} placeholder="Add a sub-task" aria-label="Sub-task" />
-            <People c={c} />
-            <input type="date" name="due" aria-label="Due date" />
+            <h4>Add a sub-task</h4>
+            <label className="wide">What needs doing<input name="title" required minLength={3} maxLength={300} placeholder="Describe the sub-task, for example: Post the data on the dashboard once the SIM card is available" /></label>
+            <label>Who it is for<People c={c} /></label>
+            <label>Due date, if any<input type="date" name="due" /></label>
             <Submit className="btn accent sm" busy="Adding…">Add sub-task</Submit>
           </form>
         )}
       </section>
 
       <section className="bd-block">
-        <h3>Thread</h3>
+        <h3>Discussion on this master task</h3>
         {t.comments.length ? (
           <ol className="bd-thread">
             {t.comments.map((n) => <Message key={n.id} c={c} t={t} n={n} can={can && isOpenNow} />)}
           </ol>
-        ) : <Empty>Nothing written yet. Questions, decisions and progress go here.</Empty>}
+        ) : <Empty>No messages yet. Questions, decisions and progress on this master task go here. This is separate from adding sub-tasks.</Empty>}
         {seat !== 'none' && (
           <form action={postInThread} className="bd-say"><Ids c={c} id={t.id} />
-            <textarea name="text" required minLength={1} maxLength={2000} rows={2} placeholder={`Write to everyone on “${t.title.slice(0, 60)}”`} aria-label="Message" />
-            <Submit className="btn accent sm" busy="Posting…">Post</Submit>
+            <textarea name="text" required minLength={1} maxLength={2000} rows={2} placeholder="Write a message to everyone working on this master task" aria-label="Message" />
+            <Submit className="btn accent sm" busy="Sending…">Send message</Submit>
           </form>
         )}
         {ai && can && isOpenNow && (
@@ -250,9 +250,9 @@ function Message({ c, t, n, can }: { c: Ctx; t: STask; n: Note; can: boolean }) 
                     <details name="bd-act">
                       <summary className="btn sm">Add as sub-task</summary>
                       <form action={addSub} className="bd-add" autoComplete="off"><Ids c={c} /><input type="hidden" name="master" value={t.id} /><input type="hidden" name="note" value={n.id} /><input type="hidden" name="idea" value={i.id} />
-                        <input name="title" required minLength={3} maxLength={200} defaultValue={i.title} aria-label="Sub-task" />
-                        <People c={c} />
-                        <input type="date" name="due" aria-label="Due date" />
+                        <label className="wide">What needs doing<input name="title" required minLength={3} maxLength={200} defaultValue={i.title} /></label>
+                        <label>Who it is for<People c={c} /></label>
+                        <label>Due date, if any<input type="date" name="due" /></label>
                         <Submit className="btn accent sm" busy="Adding…">Add sub-task</Submit>
                       </form>
                     </details>
